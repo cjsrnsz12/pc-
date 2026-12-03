@@ -52,3 +52,17 @@ def test_matching_popup_has_priority_over_reward_background():
     put(v,f,'retry',(360,930),1);put(v,f,'exit',(120,930),1)
     put(v,f,'matching',(145,550),1)
     assert v.observe(f,'허상의 정박지','매우 어려움',after_clear=True).screen=='matching'
+
+
+def test_boss_result_can_be_found_over_visible_game_hud(monkeypatch):
+    v = Vision(ROOT / 'assets.json')
+    frame = np.zeros((1000, 800, 3), np.uint8)
+    frame[85:105, 80:214] = (30, 200, 30)
+    monkeypatch.setattr(v, 'combat_hud', lambda _: True)
+    put(v, frame, 'clear', (230, 180), 1.25)
+    assert v.observe(frame, '허상의 정박지', '매우 어려움', after_clear=True).screen == 'combat'
+    put(v, frame, 'touch', (240, 840), 1.25)
+    assert v.observe(frame, '허상의 정박지', '매우 어려움').screen == 'combat'
+    result = v.observe(frame, '허상의 정박지', '매우 어려움', after_clear=True)
+    assert result.screen == 'clear'
+    assert Controller().step(result, 0).key == 'clear'

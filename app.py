@@ -592,7 +592,8 @@ class App:
                         self.events.put(('log','게임 창 확인 완료 → 현재 화면을 새로 확인해 진행을 이어갑니다.'))
                     frame=np.array(capture.grab({'left':left,'top':top,'width':width,'height':height}))[:,:,:3]
                     frame=cv2.resize(frame,(800,1000))
-                    observation=detector.observe(frame,config['dungeon'],config['difficulty'],after_clear=controller.clear_clicked)
+                    result_expected = controller.clear_clicked or (not raid and controller.state == State.BOSS)
+                    observation=detector.observe(frame,config['dungeon'],config['difficulty'],after_clear=result_expected)
                     recovering=bool(controller.wipe_stage) or observation.screen in ('wipe','wipe_dialog')
                     if not recovering and raid and raid_center.observe(observation.screen,entered=controller.phase=='inside'):
                         self.events.put(('status',('카브락 보스방 입장 확인','게임 화면 중앙으로 마우스를 부드럽게 이동합니다.')))
