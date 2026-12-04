@@ -611,24 +611,40 @@ class App:
                     notice_visible = notice is not None
                     result_expected = controller.clear_clicked or (not raid and controller.state == State.BOSS)
                     observation=detector.observe(recognition_frame,config['dungeon'],config['difficulty'],after_clear=result_expected)
-                    if not raid and not member and controller.party_stage == 'detail' and notice is not None:
+                    covered_entry = False
+                    if notice is not None and not raid and not member:
                         difficulty_box = DIFFICULTY_BOXES[DIFFICULTIES.index(config['difficulty'])]
-                        if blocks_entry_settings(notice, difficulty_box, detector.data['together']['roi']) and detector.hit('enter'):
-                            reason = '재시작 알림이 입장 설정을 가림 · 설정 재확인 대기'
-                            if entry_notice_pause.hold(reason, now):
-                                self.events.put(('log', reason))
-                                self.events.put(('status', (State.DETAIL.value, reason)))
-                            ultimate.pause()
-                            streak = food_streak = 0
-                            previous_observation = None
-                            last_status = None
-                            self.stop_event.wait(.25)
-                            continue
+                        covered_entry = (
+                            observation.screen in ('detail', 'unknown')
+                            and blocks_entry_settings(notice, difficulty_box, detector.data['together']['roi'])
+                            and detector.hit('enter') is not None
+                        )
+                    startup_hidden = (
+                        notice is not None and observation.screen == 'unknown'
+                        and controller.state in (State.SCAN, State.IDLE)
+                    )
+                    if covered_entry or startup_hidden:
+                        reason = (
+                            '재시작 알림이 입장 설정을 가림 · 설정 재확인 대기'
+                            if covered_entry else '재시작 알림 감지 · 시작 화면 재확인 대기'
+                        )
+                        if entry_notice_pause.hold(reason, now):
+                            detector.stillness.reset()
+                            controller.still_since = None
+                            self.events.put(('log', reason))
+                            state = State.DETAIL if covered_entry else controller.state
+                            self.events.put(('status', (state.value, reason)))
+                        ultimate.pause()
+                        streak = food_streak = 0
+                        previous_observation = None
+                        last_status = None
+                        self.stop_event.wait(.25)
+                        continue
                     entry_delay = entry_notice_pause.resume(now)
                     if entry_delay is not None:
                         if controller.entered_at is not None:
                             controller.entered_at += entry_delay
-                        self.events.put(('log', '입장 설정 화면 재확인 · 파티 재입장 대기 재개'))
+                        self.events.put(('log', '재시작 알림 대기 해제 · 게임 화면을 새로 확인합니다'))
                     recovering=bool(controller.wipe_stage) or observation.screen in ('wipe','wipe_dialog')
                     if not member and not recovering and raid and raid_center.observe(observation.screen,entered=controller.phase=='inside'):
                         self.events.put(('status',('카브락 보스방 입장 확인','게임 화면 중앙으로 마우스를 부드럽게 이동합니다.')))
