@@ -35,7 +35,7 @@ from PIL import Image, ImageTk
 from engine import Action, Controller, Observation, State
 from raid import RaidController,RaidVision,RAID_DIFFICULTIES
 from copy import copy
-from restart_overlay import covers, mask_restart_notice
+from restart_overlay import blocks_entry_settings, covers, mask_restart_notice
 from recognition_timing import UltimateTiming, poll_interval, same_detection
 from run_count import RunCount
 from food_templates import FOOD_OPTIONS, selected_food_kind
@@ -44,7 +44,7 @@ from capture_guard import CapturePause, within_desktop
 from window_sizing import supported_client
 from failure_diagnostics import save_failure,create_bundle,LOG_FILENAME
 from startup_notes import needs_notice, installed_release, mark_shown
-from vision import Vision, DUNGEONS, DIFFICULTIES
+from vision import DIFFICULTY_BOXES, Vision, DUNGEONS, DIFFICULTIES
 from windows import Windows, WindowError
 from privileges import permission_advice, relaunch_admin, process_elevated
 from updates import check_update, release_url, download_release, DownloadCancelled
@@ -574,6 +574,7 @@ class App:
             pause=CapturePause();last_status=None;unknown_since=None;warned=False
             diagnostics_saved=False
             notice_visible = False
+            entry_notice_pause = CapturePause()
             self.events.put(('log','실행 환경: '+json.dumps(self.win.diagnostics(hwnd),ensure_ascii=False)))
             motion_log_state=None;motion_log_at=-999.
             with mss.mss() as capture:
@@ -597,7 +598,7 @@ class App:
                     elapsed=pause.resume(now)
                     if elapsed is not None:
                         ultimate.pause()
-                        if controller.entered_at is not None:controller.entered_at+=elapsed
+                        if controller.entered_at is not None and entry_notice_pause.since is None:controller.entered_at+=elapsed
                         if controller.wipe_since is not None:controller.wipe_since+=elapsed
                         last_status=None;last_screen='';streak=0;previous_observation=None
                         unknown_since=None;warned=False;food_streak=0
@@ -610,6 +611,24 @@ class App:
                     notice_visible = notice is not None
                     result_expected = controller.clear_clicked or (not raid and controller.state == State.BOSS)
                     observation=detector.observe(recognition_frame,config['dungeon'],config['difficulty'],after_clear=result_expected)
+                    if not raid and not member and controller.party_stage == 'detail' and notice is not None:
+                        difficulty_box = DIFFICULTY_BOXES[DIFFICULTIES.index(config['difficulty'])]
+                        if blocks_entry_settings(notice, difficulty_box, detector.data['together']['roi']) and detector.hit('enter'):
+                            reason = '재시작 알림이 입장 설정을 가림 · 설정 재확인 대기'
+                            if entry_notice_pause.hold(reason, now):
+                                self.events.put(('log', reason))
+                                self.events.put(('status', (State.DETAIL.value, reason)))
+                            ultimate.pause()
+                            streak = food_streak = 0
+                            previous_observation = None
+                            last_status = None
+                            self.stop_event.wait(.25)
+                            continue
+                    entry_delay = entry_notice_pause.resume(now)
+                    if entry_delay is not None:
+                        if controller.entered_at is not None:
+                            controller.entered_at += entry_delay
+                        self.events.put(('log', '입장 설정 화면 재확인 · 파티 재입장 대기 재개'))
                     recovering=bool(controller.wipe_stage) or observation.screen in ('wipe','wipe_dialog')
                     if not member and not recovering and raid and raid_center.observe(observation.screen,entered=controller.phase=='inside'):
                         self.events.put(('status',('카브락 보스방 입장 확인','게임 화면 중앙으로 마우스를 부드럽게 이동합니다.')))
