@@ -34,6 +34,8 @@ import numpy as np
 from PIL import Image, ImageTk
 from engine import Action, Controller, Observation, State
 from raid import RaidController,RaidVision,RAID_DIFFICULTIES
+from copy import copy
+from restart_overlay import covers, mask_restart_notice
 from recognition_timing import UltimateTiming, poll_interval, same_detection
 from run_count import RunCount
 from food_templates import FOOD_OPTIONS, selected_food_kind
@@ -323,8 +325,8 @@ class App:
         self._active_content=self.content.get()
         raid=self._active_content=='레이드'
         self.dungeon_box.dismiss();self.difficulty_box.dismiss()
-        self.mode_box.values=[PLAY_MODES[0]] if raid else PLAY_MODES
-        if raid:self.play_mode.set(PLAY_MODES[0])
+        self.mode_box.values=[PLAY_MODES[0], PLAY_MODES[2]] if raid else PLAY_MODES
+        if raid and self.play_mode.get() == PLAY_MODES[1]:self.play_mode.set(PLAY_MODES[0])
         self.dungeon_box.values=['카브락'] if raid else list(DUNGEONS)
         self.difficulty_box.values=RAID_DIFFICULTIES if raid else DIFFICULTIES
         destination,difficulty=self._content_values[self._active_content]
@@ -517,11 +519,12 @@ class App:
 
     def play_mode_changed(self,*_):
         party=self.play_mode.get()==PLAY_MODES[1]
+        member=self.play_mode.get()==PLAY_MODES[2]
         raid=self.content.get()=='레이드'
         self.repeat.set(True)
         if hasattr(self,'mode_hint'):
-            self.mode_hint.set('레이드: 혼자하기 · 배 출항 · 장면 넘기기 · 빵 아이콘 확인 · 토벌 후 배 복귀·재출항' if raid else '파티 모드 · 다른 던전 가기 → 목적지 선택 → 입장하기' if party else '솔로 모드 · 보상 화면에서 다시 하기')
-            self.status.set('레이드 시작 대기' if raid else '파티 플레이 시작 대기' if party else '시작 대기')
+            self.mode_hint.set('파티원 모드 · 부활·음식·보스방 6번 스킬' if member else '레이드: 혼자하기 · 배 출항 · 장면 넘기기 · 빵 아이콘 확인 · 토벌 후 배 복귀·재출항' if raid else '파티 모드 · 다른 던전 가기 → 목적지 선택 → 입장하기' if party else '솔로 모드 · 보상 화면에서 다시 하기')
+            self.status.set('파티원 모드 시작 대기' if member else '레이드 시작 대기' if raid else '파티 플레이 시작 대기' if party else '시작 대기')
             self.start_button.configure(state='disabled' if self.running or self.installing else 'normal')
 
     def start(self):
@@ -552,9 +555,10 @@ class App:
     def run(self,hwnd,config):
         try:
             raid=config.get('content')=='레이드'
+            member=config.get('play_mode')==PLAY_MODES[2]
             food_kind=selected_food_kind(config)
             detector=RaidVision(BASE/'assets.json',food_kind) if raid else Vision(BASE/'assets.json',food_kind)
-            controller=RaidController(config['difficulty']) if raid else Controller(config['dungeon'],config['difficulty'],config['repeat'],party=config.get('play_mode')==PLAY_MODES[1])
+            controller=RaidController(config['difficulty']) if raid and not member else Controller(config['dungeon'],config['difficulty'],config['repeat'],party=config.get('play_mode')==PLAY_MODES[1],party_member=member)
             run_count=RunCount()
             ultimate = UltimateTiming()
             last_screen,streak,food_streak='',0,0
@@ -562,6 +566,7 @@ class App:
             list_center=ListCentering();raid_center=RaidEntryCentering()
             pause=CapturePause();last_status=None;unknown_since=None;warned=False
             diagnostics_saved=False
+            notice_visible = False
             self.events.put(('log','실행 환경: '+json.dumps(self.win.diagnostics(hwnd),ensure_ascii=False)))
             motion_log_state=None;motion_log_at=-999.
             with mss.mss() as capture:
@@ -592,10 +597,14 @@ class App:
                         self.events.put(('log','게임 창 확인 완료 → 현재 화면을 새로 확인해 진행을 이어갑니다.'))
                     frame=np.array(capture.grab({'left':left,'top':top,'width':width,'height':height}))[:,:,:3]
                     frame=cv2.resize(frame,(800,1000))
+                    recognition_frame, notice = mask_restart_notice(frame)
+                    if notice is not None and not notice_visible:
+                        self.events.put(('log', '장시간 실행 알림 감지 · 가려지지 않은 게임 화면을 확인합니다.'))
+                    notice_visible = notice is not None
                     result_expected = controller.clear_clicked or (not raid and controller.state == State.BOSS)
-                    observation=detector.observe(frame,config['dungeon'],config['difficulty'],after_clear=result_expected)
+                    observation=detector.observe(recognition_frame,config['dungeon'],config['difficulty'],after_clear=result_expected)
                     recovering=bool(controller.wipe_stage) or observation.screen in ('wipe','wipe_dialog')
-                    if not recovering and raid and raid_center.observe(observation.screen,entered=controller.phase=='inside'):
+                    if not member and not recovering and raid and raid_center.observe(observation.screen,entered=controller.phase=='inside'):
                         self.events.put(('status',('카브락 보스방 입장 확인','게임 화면 중앙으로 마우스를 부드럽게 이동합니다.')))
                         if self.win.center_raid_pointer(hwnd,self.stop_event):
                             raid_center.completed()
@@ -604,7 +613,7 @@ class App:
                         ultimate.pause()
                         self.stop_event.wait(.10)
                         continue
-                    center_due=list_center.observe(observation.screen) if not recovering else False
+                    center_due=list_center.observe(observation.screen) if not member and not recovering else False
                     if center_due and (not controller.combat_latched or controller.clear_clicked):
                         self.events.put(('status',('어비스 목록 확인','게임 화면 중앙보다 위로 마우스 이동 후 새 화면을 확인합니다.')))
                         if self.win.center_list_pointer(hwnd,self.stop_event):
@@ -646,15 +655,33 @@ class App:
                             warned=True
                     else:unknown_since=None;warned=False
                     before_recoveries=controller.wipe_recoveries
+                    before_action = copy(controller) if notice_visible and streak >= 2 else None
                     action=controller.step(observation,now) if streak>=2 else None
+                    if action and covers(notice, action.point):
+                        clear_target = next(
+                            (point for point in ((400, 650), (400, 350)) if not covers(notice, point)),
+                            None,
+                        ) if action.key == 'clear' else None
+                        if clear_target is None:
+                            controller = before_action
+                            controller.reason = '장시간 실행 알림이 다음 버튼을 가리고 있어요'
+                            action = None
+                        else:
+                            action = Action(action.key, clear_target, action.message)
                     ultimate_point = None
+                    if recovering or observation.screen in ('clear', 'reward', 'matching', 'loading', 'raid_reward', 'raid_return', 'raid_boat'):
+                        ultimate.reset()
+                    boss_confirmed = (
+                        observation.screen == 'raid_inside' and controller.state == State.COMBAT
+                        if raid else observation.screen == 'combat' and controller.state == State.BOSS
+                    )
                     if (
-                        streak >= 2 and not recovering
-                        and observation.screen in ('combat', 'raid_inside')
-                        and controller.state in (State.COMBAT, State.BOSS)
+                        streak >= 2 and not recovering and boss_confirmed
                         and not controller.clear_clicked and controller.dead_since is None
                     ):
                         ultimate_point = detector.ultimate_target()
+                        if ultimate_point is not None and covers(notice, ultimate_point):
+                            ultimate_point = None
                     if ultimate.ready(
                         now,
                         active=ultimate_point is not None,
@@ -664,7 +691,7 @@ class App:
                     if controller.wipe_recoveries!=before_recoveries:
                         detector.stillness.reset();list_center=ListCentering();raid_center=RaidEntryCentering()
                         previous_observation=None;streak=0;food_streak=0;last_screen='';last_status=None
-                    if streak>=2 and run_count.observe(observation.screen,controller):
+                    if not member and streak>=2 and run_count.observe(observation.screen,controller):
                         self.events.put(('completed',run_count.total))
                         self.events.put(('log',f'완료 횟수: {run_count.total}판'))
                     status=(controller.state.value,controller.reason or ('감지: '+{'wipe':'전멸 · 재시작 대기중','wipe_dialog':'던전 퇴장 · 재시작 대기중','unknown':'화면 확인 중','dead':'행동 불능·여기서 부활 확인','field':'일반 화면','combat':'전투','detail':'입장 설정','matching':'우연한 만남 대기','loading':'로딩','cutscene':'보스 연출','reward':'보상','mission':'협동 미션','clear':'던전 클리어','menu':'메뉴','list':'어비스 목록','raid_menu':'레이드 메뉴','raid_list':'카브락 목록','raid_detail':'레이드 설정','raid_travel':'레이드 지역 이동','raid_boat':'배 탑승·퀘스트 출항','raid_cutscene':'출항 장면','raid_inside':'카브락 입장·음식 확인','raid_weekend':'주말 레이드 퀘스트 보상','raid_reward':'카브락 처치 완료 보상','raid_return':'토벌 완료·우상단 나가기','raid_return_dialog':'출항선으로 이동 확인'}.get(observation.screen,observation.screen)))

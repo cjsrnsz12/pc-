@@ -1,6 +1,6 @@
 """Responsive menu polling; retain slower capture cadence during combat."""
 
-from random import uniform
+ULTIMATE_INTERVAL = 10.0
 
 
 def poll_interval(screen):
@@ -21,8 +21,12 @@ def same_detection(previous,current):
 
 class UltimateTiming:
     def __init__(self):
-        self.remaining = uniform(7, 14)
+        self.remaining = ULTIMATE_INTERVAL
         self.last_active = None
+
+    def reset(self):
+        self.clicked()
+        self.pause()
 
     def pause(self):
         self.last_active = None
@@ -38,4 +42,4 @@ class UltimateTiming:
         return can_click and self.remaining <= 0
 
     def clicked(self):
-        self.remaining = uniform(7, 14)
+        self.remaining = ULTIMATE_INTERVAL

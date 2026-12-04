@@ -43,8 +43,10 @@ class Action:
 
 
 class Controller:
-    def __init__(self, dungeon='허상의 정박지', difficulty='매우 어려움', repeat=True, party=False):
+    def __init__(self, dungeon='허상의 정박지', difficulty='매우 어려움', repeat=True, party=False, party_member=False):
         self.dungeon, self.difficulty, self.repeat = dungeon, difficulty, repeat
+        self.party_member = party_member
+        self.member_boss_intro_seen = False
         self.party=party;self.party_stage=None
         self.entry_requested=False;self.entry_last=-999.;self.entry_attempts=0
         self.state = State.SCAN
@@ -92,6 +94,8 @@ class Controller:
     def step(self, o: Observation, now: float):
         if self.state == State.BLOCKED:
             return None
+        if self.party_member:
+            return self.party_member_action(o, now)
         # Cooperative mission is an overlay: never reset the underlying dungeon phase.
         if o.screen == 'mission':
             if self.popup_since is None:
@@ -339,7 +343,26 @@ class Controller:
         message='전멸 확인 · 재시작 대기중 → 미니맵 옆 나가기' if stage=='exit' else '던전 퇴장 안내 두 문구·초록색 나가기 확인 → 밖으로 나가기'
         return Action(key,point,message)
 
-    def survival_action(self,o,now):
+    def party_member_action(self, o, now):
+        self.state, self.reason = State.WAIT, '파티원 모드 · 부활과 음식 확인 중'
+        action = self.survival_action(o, now, allow_potion=False)
+        if o.screen == 'dead' or self.dead_since is not None or action is not None:
+            return action
+        if o.screen == 'cutscene':
+            self.member_boss_intro_seen = True
+        elif o.screen in ('clear', 'reward', 'wipe', 'wipe_dialog', 'matching', 'loading', 'detail', 'list', 'menu'):
+            self.member_boss_intro_seen = False
+        if o.screen == 'combat' and self.member_boss_intro_seen:
+            self.state = State.BOSS
+        elif o.screen == 'raid_inside':
+            self.state = State.COMBAT
+        if o.screen not in ('combat', 'raid_inside', 'field') or now < self.settle_until:
+            return None
+        if o.food and not o.points.get('food'):
+            return None
+        return self.food_action(o, now)
+
+    def survival_action(self,o,now, *, allow_potion=True):
         if o.screen=='dead':
             if self.dead_since is None:self.dead_since=now
             self.low_health_since=None;self.state=State.DEAD
@@ -357,7 +380,7 @@ class Controller:
             if self.clear_seen_at is not None:self.clear_seen_at+=elapsed
             self.dead_since=None;self.revive_attempts=0;self.revive_last=-999.
             self.state=State.SCAN;self.reason='부활 화면 닫힘 · 현재 화면 재확인'
-        if o.screen not in ('combat','field','raid_inside') or not o.points.get('potion'):
+        if not allow_potion or o.screen not in ('combat','field','raid_inside') or not o.points.get('potion'):
             self.low_health_since=None
             return None
         if self.low_health_since is None:self.low_health_since=now
