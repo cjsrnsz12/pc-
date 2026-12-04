@@ -511,8 +511,14 @@ class App:
             self.detail.set(f'게임 화면 {w} × {h} · 인식/클릭 좌표 자동 변환')
         except WindowError as e:self.sizing_error(hwnd,e)
 
+    def lock_entry_choices(self, running):
+        locked = running or self.play_mode.get() == PLAY_MODES[2]
+        for choice in (self.content_box, self.dungeon_box, self.difficulty_box):
+            choice.configure(state='disabled' if locked else 'readonly')
+
     def lock_controls(self,running):
-        for w in (self.window_box,self.content_box,self.dungeon_box,self.difficulty_box,self.mode_box):w.configure(state='disabled' if running else 'readonly')
+        self.lock_entry_choices(running)
+        for w in (self.window_box,self.mode_box):w.configure(state='disabled' if running else 'readonly')
         for w in (self.refresh_button,self.resize_button,self.start_button,*self.food_buttons):w.configure(state='disabled' if running else 'normal')
         self.stop_button.configure(state='normal' if running else 'disabled')
         if self.installing:self.start_button.configure(state='disabled')
@@ -523,6 +529,7 @@ class App:
         raid=self.content.get()=='레이드'
         self.repeat.set(True)
         if hasattr(self,'mode_hint'):
+            self.lock_entry_choices(self.running)
             self.mode_hint.set('파티원 모드 · 부활·음식·보스방 6번 스킬' if member else '레이드: 혼자하기 · 배 출항 · 장면 넘기기 · 빵 아이콘 확인 · 토벌 후 배 복귀·재출항' if raid else '파티 모드 · 다른 던전 가기 → 목적지 선택 → 입장하기' if party else '솔로 모드 · 보상 화면에서 다시 하기')
             self.status.set('파티원 모드 시작 대기' if member else '레이드 시작 대기' if raid else '파티 플레이 시작 대기' if party else '시작 대기')
             self.start_button.configure(state='disabled' if self.running or self.installing else 'normal')
