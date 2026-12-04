@@ -1,2 +1,2 @@
-VERSION = '1.1.53'
+VERSION = '1.1.54'
 REPOSITORY = 'cjsrnsz12/pc-'
