@@ -9,7 +9,7 @@ from engine import Observation
 from motion import Stillness
 from detail_templates import DETAIL_TEMPLATES
 from hud_templates import HUD_TEMPLATES
-from combat_templates import SKILL_BADGES
+from combat_templates import ALTERNATE_SKILL_BADGES, SKILL_BADGES
 from functools import lru_cache
 from survival_templates import SURVIVAL_TEMPLATES
 from party_templates import PARTY_TEMPLATES
@@ -209,9 +209,12 @@ class Vision:
     @lru_cache(maxsize=1)
     def skill_badge_templates():
         patterns=[]
-        for encoded in SKILL_BADGES:
-            badge=cv2.imdecode(np.frombuffer(base64.b64decode(encoded),np.uint8),cv2.IMREAD_GRAYSCALE)
-            patterns.append([cv2.resize(badge,None,fx=s,fy=s) for s in (.85,.9,1.,1.1,1.15)])
+        for originals in zip(SKILL_BADGES, ALTERNATE_SKILL_BADGES):
+            variants = []
+            for encoded in originals:
+                badge = cv2.imdecode(np.frombuffer(base64.b64decode(encoded), np.uint8), cv2.IMREAD_GRAYSCALE)
+                variants.extend(cv2.resize(badge, None, fx=s, fy=s) for s in (.85, .9, 1., 1.1, 1.15))
+            patterns.append(variants)
         return patterns
 
     @staticmethod
@@ -248,19 +251,7 @@ class Vision:
         return matched>=4
 
     def ultimate_target(self):
-        # The numbered bar also appears outside combat. Require a red enemy HP
-        # fill with a dark lower edge in the play area before using slot 6.
-        area = self.frame[150:740, 70:730]
-        hue, saturation, value = cv2.split(cv2.cvtColor(area, cv2.COLOR_BGR2HSV))
-        red = ((hue < 10) | (hue > 165)) & (saturation > 150) & (value > 125)
-        _, _, stats, _ = cv2.connectedComponentsWithStats(red.astype(np.uint8))
-        for x, y, width, height, count in stats[1:]:
-            if not (32 <= width <= 240 and 4 <= height <= 13 and count >= .8 * width * height):
-                continue
-            edge = value[y+height:y+height+2, x:x+width]
-            if edge.size and np.max(np.mean(edge < 80, axis=1)) >= .75:
-                break
-        else:
+        if not self.combat_hud(self.frame):
             return None
 
         # Find the sixth hotkey badge and click the center of its skill icon.
