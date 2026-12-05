@@ -34,6 +34,7 @@ class Observation:
     motion_note: str = ''
     wipe_verified: bool = False
     restart_entry: bool = False
+    solo_selected: bool = False
 
 
 @dataclass(frozen=True)
@@ -44,11 +45,14 @@ class Action:
 
 
 class Controller:
-    def __init__(self, dungeon='허상의 정박지', difficulty='매우 어려움', repeat=True, party=False, party_member=False):
+    def __init__(self, dungeon='허상의 정박지', difficulty='매우 어려움', repeat=True, party=False, party_member=False, alone=False):
         self.dungeon, self.difficulty, self.repeat = dungeon, difficulty, repeat
         self.party_member = party_member
         self.member_boss_intro_seen = False
-        self.party=party;self.party_stage=None
+        self.alone = alone
+        self.solo_move_at = None
+        self.solo_wing_clicked = False
+        self.party=party and not alone;self.party_stage=None
         self.entry_requested=False;self.entry_last=-999.;self.entry_attempts=0
         self.state = State.SCAN
         self.reason = ''
@@ -179,6 +183,20 @@ class Controller:
             # It proves neither matching nor a new dungeon entry.
             self.state=State.ENTERING;self.reason='파티 입장 요청 후 우연한 만남·로딩·전투 화면 확인 중'
             return None
+        if self.solo_move_at is not None:
+            if o.screen == 'solo_travel':
+                self.reason = '어비스 혼자하기 · 날개로 이동'
+                action = self.emit('solo_wing', o.points.get('wing'), self.reason, now)
+                if action:
+                    self.solo_wing_clicked = True
+                return action
+            arrived = self.solo_wing_clicked and o.screen in ('field', 'menu', 'list')
+            ready = o.screen == 'detail' and 'enter' in o.points
+            if arrived or ready or o.screen in ('combat','cutscene') or now-self.solo_move_at >= 60:
+                self.solo_move_at = None
+            else:
+                self.reason = '혼자하기 · 날개 또는 이동 완료 확인 대기'
+                return None
         if o.screen in ('matching', 'loading'):
             self.reason='우연한 만남·던전 입장 화면 확인'
             self.clear_seen_at=None
@@ -242,20 +260,28 @@ class Controller:
             return None
         if o.screen == 'detail':
             self.state = State.DETAIL
-            self.reason='선택한 던전·함께하기·난이도·우연한 만남 확인'
+            self.reason='선택한 던전·혼자하기·난이도 확인' if self.alone else '선택한 던전·함께하기·난이도·우연한 만남 확인'
             if o.dungeon != self.dungeon:
                 self.state, self.reason = State.BLOCKED, '선택한 던전과 화면 이름이 다르거나 인식되지 않습니다.'
                 return None
             if o.restart_entry and o.difficulty != self.difficulty:
                 self.reason = '재시작 알림 · 선택한 난이도 확인 대기'
                 return None
-            if not o.restart_entry and not o.together:
+            if self.alone and not o.solo_selected:
+                return self.emit('solo', o.points.get('solo'), '혼자하기 선택', now)
+            if not self.alone and not o.restart_entry and not o.together:
                 return self.emit('together', o.points.get('together'), '함께하기 선택', now)
             if o.difficulty != self.difficulty:
                 return self.emit('difficulty', o.points.get('difficulty'), self.difficulty + ' 선택', now)
-            if not o.restart_entry and o.encounter is False:
+            if self.alone and 'enter' not in o.points:
+                action = self.emit('solo_move', o.points.get('move'), '어비스 혼자하기 · 이동하기', now)
+                if action:
+                    self.solo_move_at = now
+                    self.solo_wing_clicked = False
+                return action
+            if not self.alone and not o.restart_entry and o.encounter is False:
                 return self.emit('encounter', o.points.get('encounter'), '우연한 만남 켜기', now)
-            if not o.restart_entry and o.encounter is not True:
+            if not self.alone and not o.restart_entry and o.encounter is not True:
                 return None
             if self.entry_requested:
                 # Keep the entry retry budget through unknown frames and overlays.
@@ -300,7 +326,7 @@ class Controller:
 
     def reset_after_wipe(self):
         repeats,recoveries=self.repeats,self.wipe_recoveries
-        Controller.__init__(self,self.dungeon,self.difficulty,self.repeat,self.party)
+        Controller.__init__(self,self.dungeon,self.difficulty,self.repeat,self.party,self.party_member,self.alone)
         self.repeats=repeats;self.wipe_recoveries=recoveries+1
 
     def wipe_action(self,o,now):
