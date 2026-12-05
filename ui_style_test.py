@@ -1,5 +1,6 @@
 """Windows GUI regression check for dark hover, food choices and transition lifecycle."""
 import time
+import tkinter as tk
 from tkinter import ttk
 from pathlib import Path
 import ctypes as C
@@ -34,7 +35,7 @@ def exercise_style_controls(app,report_path):
     app.food_kind.set(original);app.food_changed()
     assert APP_NAME in [app.header.itemcget(i,'text') for i in app.header.find_all() if app.header.type(i)=='text']
     from choice_control import PLAY_MODES,DIFFICULTY_COLORS
-    from choice_control import SmoothChoice,CONTENT_TYPES
+    from choice_control import SmoothChoice,CONTENT_TYPES,popup_position
     from vision import DUNGEONS
     assert isinstance(app.content_box,SmoothChoice) and isinstance(app.dungeon_box,SmoothChoice)
     assert app.content_box.values==CONTENT_TYPES and app.dungeon_box.values==list(DUNGEONS)
@@ -70,7 +71,21 @@ def exercise_style_controls(app,report_path):
         app.difficulty_box.open();settle()
         popup=app.difficulty_box.popup
         assert popup and popup.winfo_height()>80
+        _,work=app.win.monitor_info(app.difficulty_box.winfo_id())
+        expected=popup_position(app.difficulty_box.anchor(),popup.winfo_width(),popup.winfo_height(),work)
+        observed=popup.winfo_rootx(),popup.winfo_rooty()
+        assert max(abs(a-b) for a,b in zip(expected,observed))<=2, (expected,observed)
         app.difficulty_box.dismiss();assert app.difficulty_box.popup is None
+    app.difficulty_box.open();settle()
+    assert app.difficulty_box.popup is not None
+    another=tk.Toplevel(root)
+    try:
+        another.update()
+        another.focus_force();settle()
+        assert app.difficulty_box.popup is None
+    finally:
+        another.destroy()
+        root.focus_force()
     app.difficulty.set('매우 어려움')
     button=app.resize_button;button.event_generate('<Enter>');settle()
     color=ttk.Style(root).lookup(button.cget('style'),'background',('active',))
