@@ -4,7 +4,22 @@ import tkinter as tk
 
 DIFFICULTY_COLORS={'입문':'#a084ff','어려움':'#ffc454','매우 어려움':'#ff6547','매우 어려움2':'#ff6547'}
 CONTENT_TYPES=['어비스','레이드']
-PLAY_MODES=['솔로 플레이','파티 플레이 (3인 제한 · 우만)','파티원 모드','혼자하기']
+PLAY_MODES=['함께하기*솔로 반복','함께하기*파티 반복','함께하기*파티원 모드','혼자하기']
+
+_LEGACY_PLAY_MODES = {
+    '솔로 플레이': PLAY_MODES[0],
+    '파티 플레이': PLAY_MODES[1],
+    '파티 플레이 (3인 제한 · 우만)': PLAY_MODES[1],
+    '파티원 모드': PLAY_MODES[2],
+}
+
+
+def normalize_play_mode(value):
+    if not isinstance(value, str):
+        return PLAY_MODES[0]
+    value = value.removesuffix(' · 준비 중')
+    return _LEGACY_PLAY_MODES.get(value, value if value in PLAY_MODES else PLAY_MODES[0])
+
 
 class SmoothChoice(tk.Frame):
     def __init__(self,parent,textvariable,values,colors=None,command=None,**kwargs):
