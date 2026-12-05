@@ -223,7 +223,7 @@ class App:
         self.repeat.set(True)
         ttk.Label(selectors,text='플레이 모드',style='Card.TLabel').grid(row=0,column=1,sticky='w',padx=(6,0),pady=(0,5))
         self.mode_box=SmoothChoice(selectors,textvariable=self.play_mode,values=PLAY_MODES);self.mode_box.grid(row=1,column=1,sticky='ew',padx=(6,0))
-        self.mode_hint=tk.StringVar(value='솔로 모드 · 보상 화면에서 다시 하기')
+        self.mode_hint=tk.StringVar(value='혼자하기 · 보상 화면에서 다시 하기' if alone else '솔로 모드 · 보상 화면에서 다시 하기')
         ttk.Label(destination_section,textvariable=self.mode_hint,style='Muted.Card.TLabel',wraplength=650).pack(anchor='w',pady=(6,4))
         self.entry_hint=tk.StringVar(value='입장 조건: 함께하기 · 선택한 난이도 · 우연한 만남 ON')
         ttk.Label(destination_section,text='음식 설정 · 선택한 아이콘만 자동 사용',style='Card.TLabel').pack(anchor='w',pady=(5,5))
@@ -326,7 +326,7 @@ class App:
         raid=self._active_content=='레이드'
         self.dungeon_box.dismiss();self.difficulty_box.dismiss()
         self.mode_box.values=[PLAY_MODES[0], PLAY_MODES[2]] if raid else PLAY_MODES
-        if raid and self.play_mode.get() == PLAY_MODES[1]:self.play_mode.set(PLAY_MODES[0])
+        if raid and self.play_mode.get() not in self.mode_box.values:self.play_mode.set(PLAY_MODES[0])
         self.dungeon_box.values=['카브락'] if raid else list(DUNGEONS)
         self.difficulty_box.values=RAID_DIFFICULTIES if raid else DIFFICULTIES
         destination,difficulty=self._content_values[self._active_content]
@@ -336,7 +336,6 @@ class App:
             self.content_hint.configure(text='레이드 · 보상 확인·배 복귀·재출항 반복')
             self.content_hint.pack(fill='x')
         else:self.content_hint.pack_forget()
-        self.entry_hint.set('레이드 조건: 카브락 · 혼자하기 · 입문/어려움 · 지역 도착 후 출항' if raid else '입장 조건: 함께하기 · 선택한 난이도 · 우연한 만남 ON')
         if _:
             self.settings=self.collect_settings()
             try:self.settings_path.write_text(json.dumps(self.settings,ensure_ascii=False,indent=2),encoding='utf-8')
@@ -529,6 +528,10 @@ class App:
         raid=self.content.get()=='레이드'
         self.repeat.set(True)
         if hasattr(self,'mode_hint'):
+            alone = self.play_mode.get()==PLAY_MODES[3]
+            self.entry_hint.set('레이드 조건: 카브락 · 혼자하기 · 입문/어려움 · 지역 도착 후 출항' if raid else
+                '입장 조건: 혼자하기 · 선택한 난이도 · 이동하기 또는 입장하기' if alone else
+                '입장 조건: 함께하기 · 선택한 난이도 · 우연한 만남 ON')
             self.lock_entry_choices(self.running)
             self.mode_hint.set('파티원 모드 · 부활·음식·보스방 6번 스킬' if member else '레이드: 혼자하기 · 배 출항 · 장면 넘기기 · 빵 아이콘 확인 · 토벌 후 배 복귀·재출항' if raid else '파티 모드 · 다른 던전 가기 → 목적지 선택 → 입장하기' if party else '솔로 모드 · 보상 화면에서 다시 하기')
             self.status.set('파티원 모드 시작 대기' if member else '레이드 시작 대기' if raid else '파티 플레이 시작 대기' if party else '시작 대기')
@@ -565,7 +568,7 @@ class App:
             member=config.get('play_mode')==PLAY_MODES[2]
             food_kind=selected_food_kind(config)
             detector=RaidVision(BASE/'assets.json',food_kind) if raid else Vision(BASE/'assets.json',food_kind)
-            controller=RaidController(config['difficulty']) if raid and not member else Controller(config['dungeon'],config['difficulty'],config['repeat'],party=config.get('play_mode')==PLAY_MODES[1],party_member=member)
+            controller=RaidController(config['difficulty']) if raid and not member else Controller(config['dungeon'],config['difficulty'],config['repeat'],party=config.get('play_mode')==PLAY_MODES[1],party_member=member,alone=config.get('play_mode')==PLAY_MODES[3])
             run_count=RunCount()
             ultimate = UltimateTiming()
             last_screen,streak,food_streak='',0,0
@@ -610,7 +613,9 @@ class App:
                         self.events.put(('log', '장시간 실행 알림 감지 · 가려지지 않은 게임 화면을 확인합니다.'))
                     notice_visible = notice is not None
                     result_expected = controller.clear_clicked or (not raid and controller.state == State.BOSS)
-                    observation=detector.observe(recognition_frame,config['dungeon'],config['difficulty'],after_clear=result_expected)
+                    travel = {'solo_travel': True} if not raid and controller.solo_move_at is not None else {}
+                    observation=detector.observe(recognition_frame,config['dungeon'],config['difficulty'],
+                                                 after_clear=result_expected,**travel)
                     covered_entry = False
                     if notice is not None and not raid and not member:
                         difficulty_box = DIFFICULTY_BOXES[DIFFICULTIES.index(config['difficulty'])]

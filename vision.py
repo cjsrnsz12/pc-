@@ -8,6 +8,7 @@ import numpy as np
 from engine import Observation
 from motion import Stillness
 from detail_templates import DETAIL_TEMPLATES
+from raid_templates import RAID_TEMPLATES
 from hud_templates import HUD_TEMPLATES
 from combat_templates import ALTERNATE_SKILL_BADGES, SKILL_BADGES
 from functools import lru_cache
@@ -39,6 +40,8 @@ class Vision:
         self.food_kind=food_kind if food_kind in dict(FOOD_OPTIONS) else "none"
         self.data = json.loads(asset_path.read_text(encoding='utf-8'))
         self.data.update(DETAIL_TEMPLATES)
+        self.data["solo_move"] = dict(RAID_TEMPLATES["r_move"])
+        self.data["solo_wing"] = dict(RAID_TEMPLATES["r_wing"])
         self.data.update(HUD_TEMPLATES)
         self.data.update(SURVIVAL_TEMPLATES)
         self.data.update(PARTY_TEMPLATES)
@@ -60,7 +63,7 @@ class Vision:
         for name, item in self.data.items():
             png = cv2.imdecode(np.frombuffer(base64.b64decode(item['png']), np.uint8), cv2.IMREAD_GRAYSCALE)
             self.templates[name] = [cv2.resize(png, None, fx=s, fy=s) for s in item['scales']]
-            if name in ('enter','together','encounter_label','detail_harbor','detail_cave','detail_water') or name.startswith('diff_'):
+            if name in ('enter','together','solo','solo_move','solo_wing','encounter_label','detail_harbor','detail_cave','detail_water') or name.startswith('diff_'):
                 # Game UI scale is independent of the captured client dimensions.
                 for scale in (.8,.85,.9,.95,1.05,1.1,1.125,1.15,1.2,1.25,1.3,1.4):
                     scaled=cv2.resize(png,None,fx=scale,fy=scale)
@@ -306,8 +309,8 @@ class Vision:
             return x+23, y+22
         return None
 
-    def observe(self, frame, dungeon, difficulty, after_clear=False):
-        return self.with_survival(self.observe_scene(frame,dungeon,difficulty,after_clear))
+    def observe(self, frame, dungeon, difficulty, after_clear=False, solo_travel=False):
+        return self.with_survival(self.observe_scene(frame,dungeon,difficulty,after_clear,solo_travel))
 
     def with_survival(self, observed):
         if observed.screen in ('wipe','wipe_dialog'):return observed
@@ -342,7 +345,7 @@ class Vision:
         # Menu + positive HP + F1 + ready potion still establish the action bar.
         return replace(observed,points=points,screen='combat' if observed.screen=='unknown' and 'potion' in points else observed.screen)
 
-    def observe_scene(self, frame, dungeon, difficulty, after_clear=False):
+    def observe_scene(self, frame, dungeon, difficulty, after_clear=False, solo_travel=False):
         self.frame = cv2.resize(frame, (800, 1000))
         self.gray = cv2.cvtColor(self.frame, cv2.COLOR_BGR2GRAY)
         self.cache = {}
@@ -367,14 +370,27 @@ class Vision:
             return Observation('loading')
         if (h := self.hit('skip')):
             return Observation('cutscene', {'skip': h.center})
-        if (e := self.hit('enter')) and (t := self.hit('together')):
+        if (t := self.hit('together')) and ((e := self.hit('enter')) or self.hit('solo_move')):
             names = [title for title,key in DUNGEONS.items() if self.hit('detail_'+key)]
             detected = names[0] if len(names)==1 else ''
-            p['enter'], p['together'] = e.center, t.center
+            p['together'] = t.center
+            if e:
+                p['enter'] = e.center
+            else:
+                p['move'] = self.hit('solo_move').center
             # Selection is the purple panel behind the text, not mere text presence.
             tx,ty,tw,th=t.box
             together = self.color_fraction((tx-10,ty-8,tx+tw+10,ty+th+8), 'purple') > .35
-            scale=tw/self.templates['together'][0].shape[1]
+            solo = self.hit('solo')
+            solo_selected = False
+            if solo and solo.center[0] < t.center[0]:
+                p['solo'] = solo.center
+                sx,sy,sw,sh = solo.box
+                # Check the bright green tab fill on both sides of the text.
+                left = self.color_fraction((sx-15,sy,sx,sy+sh),'green')
+                right = self.color_fraction((sx+sw,sy,sx+sw+15,sy+sh),'green')
+                solo_selected = not together and left > .18 and right > .65
+            scale = sw/self.templates['solo'][0].shape[1] if solo_selected else tw/self.templates['together'][0].shape[1]
             selected, target = self.difficulty_selection(difficulty,scale)
             if target is not None:p['difficulty'] = target
             toggle = None
@@ -394,7 +410,9 @@ class Vision:
                     white_left = float(np.mean(np.all(region[:,:18] > 210,axis=2)))
                     if white_left > .15 and white_left > white_right and float(np.median(hsv[:,:,1])) < 100:
                         toggle = False
-            return Observation('detail',p,detected,together,selected,toggle)
+            return Observation('detail',p,detected,together,selected,toggle,solo_selected=solo_selected)
+        if solo_travel and (wing := self.hit('solo_wing')):
+            return Observation('solo_travel', {'wing': wing.center})
         if (h := self.menu_target()):
             return Observation('menu', {'abyss': h.center})
         # Health bar and game menu together establish a live game HUD.

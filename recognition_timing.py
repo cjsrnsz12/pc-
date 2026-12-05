@@ -15,6 +15,9 @@ def same_detection(previous,current):
     if previous is None or previous.screen!=current.screen:return False
     if previous.restart_entry or current.restart_entry:
         return previous.restart_entry == current.restart_entry and (previous.dungeon, previous.difficulty, previous.points) == (current.dungeon, current.difficulty, current.points)
+    if current.screen == 'solo_travel':
+        a, b = previous.points['wing'], current.points['wing']
+        return max(abs(x-y) for x,y in zip(a,b)) <= 6
     if current.screen in ('list','raid_list'):
         a=previous.points.get('dungeon');b=current.points.get('dungeon')
         return a is not None and b is not None and max(abs(x-y) for x,y in zip(a,b))<=6
