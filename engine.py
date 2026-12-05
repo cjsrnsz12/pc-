@@ -99,24 +99,26 @@ class Controller:
     def step(self, o: Observation, now: float):
         if self.state == State.BLOCKED:
             return None
-        if self.party_member:
-            return self.party_member_action(o, now)
-        # Cooperative mission is an overlay: never reset the underlying dungeon phase.
-        if o.screen == 'mission':
+        weekend = o.screen == 'abyss_weekend'
+        # Reward and mission overlays pause the underlying dungeon phase.
+        if weekend or (o.screen == 'mission' and not self.party_member):
+            title = '주말에는 어비스! 보상' if weekend else '협동 미션 완료'
+            self.reason = title + ' · 확인 버튼 인식 대기'
+            confirm = o.points.get('confirm')
             if self.popup_since is None:
                 self.popup_since = now
                 self.popup_attempts = 0
-            if now - self.popup_last < 2.5:
+            if confirm is None or now - self.popup_last < 2.5:
                 return None
             if self.popup_attempts >= 3:
-                self.state, self.reason = State.BLOCKED, '협동 미션 확인창이 닫히지 않습니다.'
+                self.state, self.reason = State.BLOCKED, title + ' 확인창이 닫히지 않습니다.'
                 return None
             if now < self.settle_until:
                 return None
             self.popup_last = now
             self.popup_attempts += 1
             self.settle_until = now + 0.65
-            return Action('mission', o.points['confirm'], '협동 미션 완료 → 확인')
+            return Action('abyss_weekend' if weekend else 'mission', confirm, title + ' → 확인')
         if self.popup_since is not None:
             elapsed = now - self.popup_since
             if self.entered_at is not None:
@@ -124,10 +126,16 @@ class Controller:
             if self.wipe_since is not None:
                 self.wipe_since += elapsed
                 self.wipe_outside_frames = 0
+            if self.solo_move_at is not None:
+                self.solo_move_at += elapsed
+            if self.clear_seen_at is not None:
+                self.clear_seen_at += elapsed
             self.popup_since = None
             self.popup_attempts = 0
             self.still_since = None
             self.settle_until = now + 0.65
+        if self.party_member:
+            return self.party_member_action(o, now)
         handled,action=self.wipe_action(o,now)
         if handled:return action
         action=self.survival_action(o,now)
