@@ -223,7 +223,7 @@ class App:
         self.repeat.set(True)
         ttk.Label(selectors,text='플레이 모드',style='Card.TLabel').grid(row=0,column=1,sticky='w',padx=(6,0),pady=(0,5))
         self.mode_box=SmoothChoice(selectors,textvariable=self.play_mode,values=PLAY_MODES);self.mode_box.grid(row=1,column=1,sticky='ew',padx=(6,0))
-        self.mode_hint=tk.StringVar(value='혼자하기 · 보상 화면에서 다시 하기' if alone else '솔로 모드 · 보상 화면에서 다시 하기')
+        self.mode_hint=tk.StringVar(value='솔로 모드 · 보상 화면에서 다시 하기')
         ttk.Label(destination_section,textvariable=self.mode_hint,style='Muted.Card.TLabel',wraplength=650).pack(anchor='w',pady=(6,4))
         self.entry_hint=tk.StringVar(value='입장 조건: 함께하기 · 선택한 난이도 · 우연한 만남 ON')
         ttk.Label(destination_section,text='음식 설정 · 선택한 아이콘만 자동 사용',style='Card.TLabel').pack(anchor='w',pady=(5,5))
@@ -533,7 +533,7 @@ class App:
                 '입장 조건: 혼자하기 · 선택한 난이도 · 이동하기 또는 입장하기' if alone else
                 '입장 조건: 함께하기 · 선택한 난이도 · 우연한 만남 ON')
             self.lock_entry_choices(self.running)
-            self.mode_hint.set('파티원 모드 · 부활·음식·보스방 6번 스킬' if member else '레이드: 혼자하기 · 배 출항 · 장면 넘기기 · 빵 아이콘 확인 · 토벌 후 배 복귀·재출항' if raid else '파티 모드 · 다른 던전 가기 → 목적지 선택 → 입장하기' if party else '솔로 모드 · 보상 화면에서 다시 하기')
+            self.mode_hint.set('파티원 모드 · 부활·음식·보스방 6번 스킬' if member else '레이드: 혼자하기 · 배 출항 · 장면 넘기기 · 빵 아이콘 확인 · 토벌 후 배 복귀·재출항' if raid else '파티 모드 · 다른 던전 가기 → 목적지 선택 → 입장하기' if party else '혼자하기 · 보상 화면에서 다시 하기' if alone else '솔로 모드 · 보상 화면에서 다시 하기')
             self.status.set('파티원 모드 시작 대기' if member else '레이드 시작 대기' if raid else '파티 플레이 시작 대기' if party else '시작 대기')
             self.start_button.configure(state='disabled' if self.running or self.installing else 'normal')
 
