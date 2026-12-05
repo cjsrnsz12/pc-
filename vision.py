@@ -15,6 +15,7 @@ from functools import lru_cache
 from survival_templates import SURVIVAL_TEMPLATES
 from party_templates import PARTY_TEMPLATES
 from wipe_templates import WIPE_TEMPLATES
+from weekend_templates import WEEKEND_TEMPLATES
 from wipe import observe_wipe
 from restart_overlay import covers
 from food_templates import FOOD_TEMPLATES, FOOD_OPTIONS
@@ -46,6 +47,7 @@ class Vision:
         self.data.update(SURVIVAL_TEMPLATES)
         self.data.update(PARTY_TEMPLATES)
         self.data.update(WIPE_TEMPLATES)
+        self.data.update(WEEKEND_TEMPLATES)
         self.data.update(FOOD_TEMPLATES)
         for name in ('abyss','abyss_collab','menu_field_boss','menu_raid'):
             self.data[name]=dict(self.data[name],roi=(350,180,760,870))
@@ -352,6 +354,13 @@ class Vision:
         self.scores = {}
         p = {}
         if (wiped:=observe_wipe(self)) is not None:return wiped
+        if self.hit('weekend_abyss') and self.hit('weekend_clear'):
+            button = self.hit('weekend_confirm')
+            if button:
+                x,y = button.center
+                if self.color_fraction((x-85,y-14,x+85,y+14),'green') > .55:
+                    p['confirm'] = button.center
+            return Observation('abyss_weekend', p)
         if self.hit('mission') and (h := self.hit('confirm')):
             return Observation('mission', {'confirm': h.center})
         if self.hit('matching'):
