@@ -29,6 +29,19 @@ class PermissionRequired(WindowError):
         self.rights=rights
 
 
+def monitor_rectangles(user32, hwnd):
+    user32.MonitorFromWindow.argtypes = [W.HWND, W.DWORD]
+    user32.MonitorFromWindow.restype = W.HANDLE
+    class MONITORINFO(C.Structure):
+        _fields_ = [('cbSize',W.DWORD),('rcMonitor',W.RECT),('rcWork',W.RECT),('dwFlags',W.DWORD)]
+    info=MONITORINFO();info.cbSize=C.sizeof(info)
+    user32.GetMonitorInfoW.argtypes=[W.HANDLE,C.POINTER(MONITORINFO)]
+    if not user32.GetMonitorInfoW(user32.MonitorFromWindow(hwnd,2),C.byref(info)):
+        raise WindowError('모니터 정보를 읽지 못했습니다.')
+    rect=lambda r:(r.left,r.top,r.right,r.bottom)
+    return rect(info.rcMonitor),rect(info.rcWork)
+
+
 class Windows:
     def __init__(self):
         if sys.platform != 'win32':
@@ -125,14 +138,7 @@ class Windows:
         return rights
 
     def monitor_info(self, hwnd):
-        class MONITORINFO(C.Structure):
-            _fields_ = [('cbSize',W.DWORD),('rcMonitor',W.RECT),('rcWork',W.RECT),('dwFlags',W.DWORD)]
-        info=MONITORINFO();info.cbSize=C.sizeof(info)
-        self.u.GetMonitorInfoW.argtypes=[W.HANDLE,C.POINTER(MONITORINFO)]
-        if not self.u.GetMonitorInfoW(self.u.MonitorFromWindow(hwnd,2),C.byref(info)):
-            raise WindowError('모니터 정보를 읽지 못했습니다.')
-        rect=lambda r:(r.left,r.top,r.right,r.bottom)
-        return rect(info.rcMonitor),rect(info.rcWork)
+        return monitor_rectangles(self.u, hwnd)
 
     def desktop_bounds(self):
         # Query live Win32 metrics rather than MSS's cached monitor layout.
