@@ -1,6 +1,10 @@
-"""Dark, colored dropdown with a short nonblocking reveal animation."""
-import time
+"""Dark, colored dropdown anchored to its selection control."""
+import ctypes as C
+from ctypes import wintypes as W
+import sys
 import tkinter as tk
+
+from windows import WindowError, monitor_rectangles
 
 DIFFICULTY_COLORS={'입문':'#a084ff','어려움':'#ffc454','매우 어려움':'#ff6547','매우 어려움2':'#ff6547'}
 CONTENT_TYPES=['어비스','레이드']
@@ -19,6 +23,25 @@ def normalize_play_mode(value):
         return PLAY_MODES[0]
     value = value.removesuffix(' · 준비 중')
     return _LEGACY_PLAY_MODES.get(value, value if value in PLAY_MODES else PLAY_MODES[0])
+
+
+def popup_position(anchor, width, height, work):
+    x, top, bottom = anchor
+    left, work_top, right, work_bottom = work
+    x = max(left, min(x, right - width))
+    if bottom + height <= work_bottom:
+        y = bottom
+    elif top - height >= work_top:
+        y = top - height
+    elif work_bottom - bottom >= top - work_top:
+        y = max(work_top, work_bottom - height)
+    else:
+        y = work_top
+    return x, y
+
+
+def _native_window(user32, widget):
+    return user32.GetAncestor(widget.winfo_id(), 2) or widget.winfo_id()
 
 
 class SmoothChoice(tk.Frame):
@@ -63,24 +86,65 @@ class SmoothChoice(tk.Frame):
             label=tk.Label(panel,text=('✓  ' if value==self.variable.get() else '    ')+value,anchor='w',bg='#111c30',fg=self.colors.get(value,'#edf2ff'),padx=10,pady=10,font=('맑은 고딕',10))
             label.pack(fill='x');label.bind('<Enter>',lambda e:e.widget.configure(bg='#293c58'));label.bind('<Leave>',lambda e:e.widget.configure(bg='#111c30'))
             label.bind('<Button-1>',lambda e,v=value:self.choose(v))
-        popup.update_idletasks();width=max(self.winfo_width(),panel.winfo_reqwidth()+2);height=panel.winfo_reqheight()+2
-        x=min(self.winfo_rootx(),max(0,self.winfo_screenwidth()-width));below=self.winfo_rooty()+self.winfo_height()
-        y=below if below+height<self.winfo_screenheight()-40 else max(0,self.winfo_rooty()-height)
-        popup.geometry(f'{width}x1+{x}+{y}');popup.deiconify();popup.lift();popup.grab_set();popup.focus_set()
-        popup.bind('<Escape>',lambda _:self.dismiss());popup.bind('<FocusOut>',lambda _:self.after_idle(self.close_if_unfocused))
-        popup.bind('<Button-1>',self.outside,add='+');started=time.monotonic()
-        def tick():
-            if self.popup is not popup:return
-            t=min(1.,(time.monotonic()-started)/.16);ease=1-(1-t)**3
-            popup.geometry(f'{width}x{max(1,round(height*ease))}+{x}+{y}')
-            self.job=self.after(12,tick) if t<1 else None
-        tick()
+        popup.update_idletasks()
+        width=max(self.winfo_width(),panel.winfo_reqwidth()+2)
+        height=panel.winfo_reqheight()+2
+        anchor=self.anchor()
+        work=(0,0,self.winfo_screenwidth(),self.winfo_screenheight())
+        user32=None
+        if sys.platform=='win32':
+            user32=C.WinDLL('user32',use_last_error=True)
+            user32.GetAncestor.argtypes=[W.HWND,W.UINT]
+            user32.GetAncestor.restype=W.HWND
+            user32.GetForegroundWindow.restype=W.HWND
+            owner=_native_window(user32,self.winfo_toplevel())
+            try:
+                _,work=monitor_rectangles(user32,self.winfo_id())
+            except WindowError:
+                pass
+        x,y=popup_position(anchor,width,height,work)
+        if user32 is None:
+            popup.geometry(f'{width}x{height}{x:+d}{y:+d}')
+        else:
+            # Win32 accepts signed desktop coordinates. Tk interprets a minus
+            # offset as a distance from the opposite screen edge.
+            popup.geometry(f'{width}x{height}')
+        popup.deiconify()
+        popup.update_idletasks()
+        if user32 is not None:
+            popup_hwnd=_native_window(user32,popup)
+            user32.SetWindowPos.argtypes=[W.HWND,W.HWND,C.c_int,C.c_int,C.c_int,C.c_int,W.UINT]
+            if not user32.SetWindowPos(popup_hwnd,None,x,y,width,height,0x0014):
+                self.dismiss()
+                return
+        popup.lift()
+        popup.grab_set()
+        popup.focus_set()
+        popup.bind('<Escape>',lambda _:self.dismiss())
+        popup.bind('<FocusOut>',lambda _:self.after_idle(self.close_if_unfocused))
+        popup.bind('<Button-1>',self.outside,add='+')
+        def watch():
+            self.job=None
+            if self.popup is not popup:
+                return
+            if self.anchor()!=anchor or (user32 is not None and user32.GetForegroundWindow() not in (owner,popup_hwnd)):
+                self.dismiss()
+                return
+            self.job=self.after(20,watch)
+        self.job=self.after(20,watch)
+
+    def anchor(self):
+        top=self.winfo_rooty()
+        return self.winfo_rootx(),top,top+self.winfo_height()
 
     def outside(self,event):
         if self.popup and not (0<=event.x_root-self.popup.winfo_rootx()<self.popup.winfo_width() and 0<=event.y_root-self.popup.winfo_rooty()<self.popup.winfo_height()):self.dismiss()
 
     def close_if_unfocused(self):
-        if self.popup and self.popup.focus_displayof() is None:self.dismiss()
+        if self.popup:
+            focus=self.popup.focus_displayof()
+            if focus is None or focus.winfo_toplevel()!=self.popup:
+                self.dismiss()
 
     def dismiss(self):
         if self.job:self.after_cancel(self.job);self.job=None
