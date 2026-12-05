@@ -15,6 +15,7 @@ from survival_templates import SURVIVAL_TEMPLATES
 from party_templates import PARTY_TEMPLATES
 from wipe_templates import WIPE_TEMPLATES
 from wipe import observe_wipe
+from restart_overlay import covers
 from food_templates import FOOD_TEMPLATES, FOOD_OPTIONS
 
 DUNGEONS = {'허상의 정박지': 'harbor', '광기의 동굴': 'cave', '흩어진 물길': 'water'}
@@ -159,6 +160,44 @@ class Vision:
         else:
             mask = (h > 75) & (h < 125) & (s > 100) & (v > 100)
         return float(np.mean(mask))
+
+    def restart_entry(self, frame, notice, dungeon):
+        enter = self.hit('enter')
+        if enter is None or covers(notice, enter.center):
+            return None
+        names = [name for name, key in DUNGEONS.items() if self.hit('detail_'+key)]
+        if names != [dungeon]:
+            return None
+        selected = self.visible_difficulty_outline(frame, notice)
+        if not selected:
+            return None
+        return Observation('detail', {'enter': enter.center}, dungeon=dungeon,
+                           difficulty=selected, restart_entry=True)
+
+    @staticmethod
+    def visible_difficulty_outline(frame, notice):
+        # The colored bottom edge remains legible when the dialog covers the text.
+        left, top, right, bottom = notice
+        matches = []
+        for name, (x1, y1, x2, y2) in zip(DIFFICULTIES, DIFFICULTY_BOXES):
+            start = y2 - 9
+            hsv = cv2.cvtColor(frame[start:y2+3, x1+4:x2-4], cv2.COLOR_BGR2HSV)
+            h, s, v = cv2.split(hsv)
+            if name == '입문':
+                hue = (h >= 120) & (h <= 145)
+            elif name == '어려움':
+                hue = (h >= 15) & (h <= 35)
+            else:
+                hue = (h <= 12) | (h >= 173)
+            edge = hue & (s > 160) & (v > 155)
+            # The masking rectangle includes padding, so its last four pixels
+            # belong to the exposed screen below the dialog.
+            edge[max(0, top-start):max(0, bottom-start-4),
+                 max(0, left-x1-4):max(0, right-x1-4)] = False
+            spans = [np.diff(np.flatnonzero(np.diff(np.r_[False, row, False])))[::2] for row in edge]
+            if any(np.any(lengths >= 13) for lengths in spans):
+                matches.append(name)
+        return matches[0] if len(matches) == 1 else ''
 
     def difficulty_selection(self, requested, scale=1.):
         candidates = []

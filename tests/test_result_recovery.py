@@ -66,3 +66,26 @@ def test_boss_result_can_be_found_over_visible_game_hud(monkeypatch):
     result = v.observe(frame, '허상의 정박지', '매우 어려움', after_clear=True)
     assert result.screen == 'clear'
     assert Controller().step(result, 0).key == 'clear'
+
+
+def test_restart_notice_entry_requires_requested_outline_on_two_frames():
+    from recognition_timing import same_detection
+
+    frame = np.zeros((1000, 800, 3), np.uint8)
+    notice = (206, 52, 594, 206)
+    frame[204, 272:353] = (0, 40, 255)
+    assert Vision.visible_difficulty_outline(frame, notice) == '매우 어려움2'
+    frame[204, 175:244] = (0, 40, 255)
+    assert not Vision.visible_difficulty_outline(frame, notice)
+    frame[204, 272:353] = 0
+    assert Vision.visible_difficulty_outline(frame, notice) == '매우 어려움'
+
+    controller = Controller(difficulty='매우 어려움2', party=True)
+    wrong = Observation('detail', {'enter': (400, 950)}, dungeon=controller.dungeon,
+                        difficulty='매우 어려움', restart_entry=True)
+    assert controller.step(wrong, 0) is None
+    right = Observation('detail', wrong.points, dungeon=controller.dungeon,
+                        difficulty='매우 어려움2', restart_entry=True)
+    assert not same_detection(wrong, right)
+    assert same_detection(right, right)
+    assert controller.step(right, 1).key == 'enter'
