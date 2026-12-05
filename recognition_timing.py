@@ -18,6 +18,8 @@ def same_detection(previous,current):
     if current.screen == 'solo_travel':
         a, b = previous.points['wing'], current.points['wing']
         return max(abs(x-y) for x,y in zip(a,b)) <= 6
+    if current.screen == 'abyss_weekend':
+        return previous.points.get('confirm') == current.points.get('confirm')
     if current.screen in ('list','raid_list'):
         a=previous.points.get('dungeon');b=current.points.get('dungeon')
         return a is not None and b is not None and max(abs(x-y) for x,y in zip(a,b))<=6
