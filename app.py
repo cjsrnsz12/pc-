@@ -53,7 +53,7 @@ from installer import prepare_install, launch_installer, cleanup_updates
 from update_notice import UpdateNotice
 from ui_controls import SmoothCheckbutton, smooth_buttons,RoundScrollbar
 from ui_theme import LauncherHeader, app_icon
-from choice_control import SmoothChoice, DIFFICULTY_COLORS, PLAY_MODES, CONTENT_TYPES
+from choice_control import SmoothChoice, DIFFICULTY_COLORS, PLAY_MODES, CONTENT_TYPES, normalize_play_mode
 from update_prompt import UpdatePrompt
 from players_sync import PlayerSync
 
@@ -217,8 +217,7 @@ class App:
         self.repeat=tk.BooleanVar(value=bool(self.settings.get('repeat',True)))
         self.food_kind=tk.StringVar(value=selected_food_kind(self.settings))
         self.food=tk.BooleanVar(value=self.food_kind.get()!='none')
-        self.play_mode=tk.StringVar(value=self.settings.get('play_mode',PLAY_MODES[0]).removesuffix(' · 준비 중'))
-        if self.play_mode.get() not in PLAY_MODES:self.play_mode.set(PLAY_MODES[0])
+        self.play_mode=tk.StringVar(value=normalize_play_mode(self.settings.get('play_mode')))
         self.play_mode.trace_add('write',self.play_mode_changed)
         self.repeat.set(True)
         ttk.Label(selectors,text='플레이 모드',style='Card.TLabel').grid(row=0,column=1,sticky='w',padx=(6,0),pady=(0,5))
