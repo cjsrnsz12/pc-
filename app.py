@@ -619,6 +619,11 @@ class App:
                             and blocks_entry_settings(notice, difficulty_box, detector.data['together']['roi'])
                             and detector.hit('enter') is not None
                         )
+                    if covered_entry:
+                        verified = detector.restart_entry(frame, notice, config['dungeon'])
+                        if verified is not None and verified.difficulty == config['difficulty']:
+                            observation = verified
+                            covered_entry = False
                     startup_hidden = (
                         notice is not None and observation.screen == 'unknown'
                         and controller.state in (State.SCAN, State.IDLE)

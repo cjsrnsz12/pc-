@@ -33,6 +33,7 @@ class Observation:
     food: bool = False
     motion_note: str = ''
     wipe_verified: bool = False
+    restart_entry: bool = False
 
 
 @dataclass(frozen=True)
@@ -245,19 +246,23 @@ class Controller:
             if o.dungeon != self.dungeon:
                 self.state, self.reason = State.BLOCKED, '선택한 던전과 화면 이름이 다르거나 인식되지 않습니다.'
                 return None
-            if not o.together:
+            if o.restart_entry and o.difficulty != self.difficulty:
+                self.reason = '재시작 알림 · 선택한 난이도 확인 대기'
+                return None
+            if not o.restart_entry and not o.together:
                 return self.emit('together', o.points.get('together'), '함께하기 선택', now)
             if o.difficulty != self.difficulty:
                 return self.emit('difficulty', o.points.get('difficulty'), self.difficulty + ' 선택', now)
-            if o.encounter is False:
+            if not o.restart_entry and o.encounter is False:
                 return self.emit('encounter', o.points.get('encounter'), '우연한 만남 켜기', now)
-            if o.encounter is not True:
+            if not o.restart_entry and o.encounter is not True:
                 return None
             if self.entry_requested:
                 # Keep the entry retry budget through unknown frames and overlays.
                 # Each attempt still rechecks dungeon, mode, difficulty and toggle.
                 self.last_key='enter';self.last_at=self.entry_last;self.attempts=self.entry_attempts
-            a = self.emit('enter', o.points.get('enter'), '입장 조건 확인 완료 → 입장하기', now)
+            message = '재시작 알림 · 난이도 확인 → 입장하기' if o.restart_entry else '입장 조건 확인 완료 → 입장하기'
+            a = self.emit('enter', o.points.get('enter'), message, now)
             if a:
                 self.state, self.entered_at = State.ENTERING, now
                 self.combat_latched = True
