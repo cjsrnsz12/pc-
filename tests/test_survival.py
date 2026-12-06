@@ -96,3 +96,21 @@ def test_critical_hp_also_requests_potion_and_empty_hp_does_not(cls):
     assert 'potion' in observe(v,f).points
     f[94:104,85:215]=0
     assert 'potion' not in observe(v,f).points
+
+
+@pytest.mark.parametrize('cls',[Vision,RaidVision])
+@pytest.mark.parametrize('scale',[.8,1.2])
+def test_revive_at_independent_game_ui_scale(cls,scale):
+    source=frame('dead')
+    scaled=np.zeros_like(source)
+    for patch in PATCHES['dead']:
+        x,y,right,bottom=patch['box']
+        tile=cv2.resize(source[y:bottom,x:right],None,fx=scale,fy=scale)
+        height,width=tile.shape[:2]
+        left=(x+right-width)//2
+        top=(y+bottom-height)//2
+        scaled[top:top+height,left:left+width]=tile
+    observed=observe(cls(ROOT/'assets.json'),scaled)
+    assert observed.screen=='dead'
+    action=(RaidController() if cls is RaidVision else Controller()).step(observed,0)
+    assert action is not None and action.key=='revive'

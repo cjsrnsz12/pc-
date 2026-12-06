@@ -45,6 +45,8 @@ class Vision:
         self.data["solo_wing"] = dict(RAID_TEMPLATES["r_wing"])
         self.data.update(HUD_TEMPLATES)
         self.data.update(SURVIVAL_TEMPLATES)
+        self.data['s_dead'] = dict(self.data['s_dead'], roi=(195, 170, 605, 475))
+        self.data['s_revive'] = dict(self.data['s_revive'], roi=(335, 680, 710, 955))
         self.data.update(PARTY_TEMPLATES)
         self.data.update(WIPE_TEMPLATES)
         self.data.update(WEEKEND_TEMPLATES)
@@ -68,6 +70,10 @@ class Vision:
             if name in ('enter','together','solo','solo_move','solo_wing','encounter_label','detail_harbor','detail_cave','detail_water') or name.startswith('diff_'):
                 # Game UI scale is independent of the captured client dimensions.
                 for scale in (.8,.85,.9,.95,1.05,1.1,1.125,1.15,1.2,1.25,1.3,1.4):
+                    scaled=cv2.resize(png,None,fx=scale,fy=scale)
+                    self.templates[name].extend([scaled,cv2.GaussianBlur(scaled,(3,3),.5)])
+            if name in ('s_dead','s_revive'):
+                for scale in (.75,.8,.85,.9,1.1,1.15,1.2,1.25,1.3,1.35):
                     scaled=cv2.resize(png,None,fx=scale,fy=scale)
                     self.templates[name].extend([scaled,cv2.GaussianBlur(scaled,(3,3),.5)])
             if name.startswith('s_'):
@@ -320,7 +326,7 @@ class Vision:
         if dead:
             button=self.hit('s_revive')
             points={}
-            if button:
+            if button and button.center[0] > dead.center[0] and button.center[1] > dead.center[1]:
                 x,y,w,h=button.box
                 hsv=cv2.cvtColor(self.frame[y-3:y+h+4,x-4:x+w+4],cv2.COLOR_BGR2HSV)
                 hue,saturation,value=cv2.split(hsv)
