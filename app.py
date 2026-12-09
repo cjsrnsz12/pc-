@@ -34,6 +34,7 @@ import numpy as np
 from PIL import Image, ImageTk
 from engine import Action, Controller, Observation, State
 from raid import RaidController,RaidVision,RAID_DIFFICULTIES
+from depth_mode import DepthController, DepthVision
 from copy import copy
 from restart_overlay import blocks_entry_settings, covers, mask_restart_notice
 from recognition_timing import UltimateTiming, poll_interval, same_detection
@@ -220,7 +221,7 @@ class App:
         self.play_mode=tk.StringVar(value=normalize_play_mode(self.settings.get('play_mode')))
         self.play_mode.trace_add('write',self.play_mode_changed)
         self.repeat.set(True)
-        ttk.Label(selectors,text='플레이 모드',style='Card.TLabel').grid(row=0,column=1,sticky='w',padx=(6,0),pady=(0,5))
+        self.mode_label=ttk.Label(selectors,text='플레이 모드',style='Card.TLabel');self.mode_label.grid(row=0,column=1,sticky='w',padx=(6,0),pady=(0,5))
         self.mode_box=SmoothChoice(selectors,textvariable=self.play_mode,values=PLAY_MODES);self.mode_box.grid(row=1,column=1,sticky='ew',padx=(6,0))
         self.mode_hint=tk.StringVar(value='솔로 모드 · 보상 화면에서 다시 하기')
         ttk.Label(destination_section,textvariable=self.mode_hint,style='Muted.Card.TLabel',wraplength=650).pack(anchor='w',pady=(6,4))
@@ -256,7 +257,7 @@ class App:
         ttk.Button(bottom,text='사용중인 플레이어',command=self.open_players).pack(side='right',padx=(0,8))
         ttk.Button(bottom,text='이모티콘 만들기',command=self.open_emoticons).pack(side='right',padx=(0,8))
         self._active_content='어비스'
-        self._content_values={'어비스':(self.dungeon.get(),self.difficulty.get()),'레이드':('카브락',self.settings.get('raid_difficulty','입문'))}
+        self._content_values={'어비스':(self.dungeon.get(),self.difficulty.get()),'레이드':('카브락',self.settings.get('raid_difficulty','입문')),'심층':('현재 화면의 구역','매우 어려움')}
         if self._content_values['레이드'][1] not in RAID_DIFFICULTIES:self._content_values['레이드']=('카브락','입문')
         self.content.trace_add('write',self.content_changed)
         self.content_changed()
@@ -323,11 +324,15 @@ class App:
         self._content_values[self._active_content]=(self.dungeon.get(),self.difficulty.get())
         self._active_content=self.content.get()
         raid=self._active_content=='레이드'
+        depth=self._active_content=='심층'
         self.dungeon_box.dismiss();self.difficulty_box.dismiss()
+        for widget in (self.mode_label, self.mode_box):
+            if depth:widget.grid_remove()
+            else:widget.grid()
         self.mode_box.values=[PLAY_MODES[0], PLAY_MODES[2]] if raid else PLAY_MODES
         if raid and self.play_mode.get() not in self.mode_box.values:self.play_mode.set(PLAY_MODES[0])
-        self.dungeon_box.values=['카브락'] if raid else list(DUNGEONS)
-        self.difficulty_box.values=RAID_DIFFICULTIES if raid else DIFFICULTIES
+        self.dungeon_box.values=['현재 화면의 구역'] if depth else ['카브락'] if raid else list(DUNGEONS)
+        self.difficulty_box.values=['매우 어려움'] if depth else RAID_DIFFICULTIES if raid else DIFFICULTIES
         destination,difficulty=self._content_values[self._active_content]
         self.dungeon.set(destination);self.difficulty.set(difficulty)
         self.destination_options.pack(fill='x',pady=(8,0))
@@ -342,7 +347,7 @@ class App:
         self.play_mode_changed()
 
     def destination_changed(self,_=None):
-        if self.content.get()=='레이드':return
+        if self.content.get()!='어비스':return
         self.difficulty.set({'허상의 정박지':'매우 어려움','광기의 동굴':'어려움','흩어진 물길':'입문'}[self.dungeon.get()])
         self.log('목적지 변경: '+self.dungeon.get()+' — 화면의 실제 던전 이름과 선택 조건을 다시 확인합니다.')
 
@@ -510,13 +515,15 @@ class App:
         except WindowError as e:self.sizing_error(hwnd,e)
 
     def lock_entry_choices(self, running):
-        locked = running or self.play_mode.get() == PLAY_MODES[2]
-        for choice in (self.content_box, self.dungeon_box, self.difficulty_box):
-            choice.configure(state='disabled' if locked else 'readonly')
+        locked = running or (self.content.get()!='심층' and self.play_mode.get() == PLAY_MODES[2])
+        self.content_box.configure(state='disabled' if locked else 'readonly')
+        for choice in (self.dungeon_box, self.difficulty_box):
+            choice.configure(state='disabled' if locked or self.content.get()=='심층' else 'readonly')
 
     def lock_controls(self,running):
         self.lock_entry_choices(running)
-        for w in (self.window_box,self.mode_box):w.configure(state='disabled' if running else 'readonly')
+        self.window_box.configure(state='disabled' if running else 'readonly')
+        self.mode_box.configure(state='disabled' if running or self.content.get()=='심층' else 'readonly')
         for w in (self.refresh_button,self.resize_button,self.start_button,*self.food_buttons):w.configure(state='disabled' if running else 'normal')
         self.stop_button.configure(state='normal' if running else 'disabled')
         if self.installing:self.start_button.configure(state='disabled')
@@ -527,13 +534,15 @@ class App:
         raid=self.content.get()=='레이드'
         self.repeat.set(True)
         if hasattr(self,'mode_hint'):
+            depth = self.content.get()=='심층'
+            self.mode_box.configure(state='disabled' if self.running or depth else 'readonly')
             alone = self.play_mode.get()==PLAY_MODES[3]
-            self.entry_hint.set('레이드 조건: 카브락 · 혼자하기 · 입문/어려움 · 지역 도착 후 출항' if raid else
+            self.entry_hint.set('심층 매우 어려움 구역 화면에서 시작하세요.' if depth else '레이드 조건: 카브락 · 혼자하기 · 입문/어려움 · 지역 도착 후 출항' if raid else
                 '입장 조건: 혼자하기 · 선택한 난이도 · 이동하기 또는 입장하기' if alone else
                 '입장 조건: 함께하기 · 선택한 난이도 · 우연한 만남 ON')
             self.lock_entry_choices(self.running)
-            self.mode_hint.set('파티원 모드 · 부활·음식·보스방 6번 스킬' if member else '레이드: 혼자하기 · 배 출항 · 장면 넘기기 · 빵 아이콘 확인 · 토벌 후 배 복귀·재출항' if raid else '파티 모드 · 다른 던전 가기 → 목적지 선택 → 입장하기' if party else '혼자하기 · 보상 화면에서 다시 하기' if alone else '솔로 모드 · 보상 화면에서 다시 하기')
-            self.status.set('파티원 모드 시작 대기' if member else '레이드 시작 대기' if raid else '파티 플레이 시작 대기' if party else '시작 대기')
+            self.mode_hint.set('심층 · 다시 하기 반복 · 공물 부족 시 정지' if depth else '파티원 모드 · 부활·음식·보스방 6번 스킬' if member else '레이드: 혼자하기 · 배 출항 · 장면 넘기기 · 빵 아이콘 확인 · 토벌 후 배 복귀·재출항' if raid else '파티 모드 · 다른 던전 가기 → 목적지 선택 → 입장하기' if party else '혼자하기 · 보상 화면에서 다시 하기' if alone else '솔로 모드 · 보상 화면에서 다시 하기')
+            self.status.set('심층 시작 대기' if depth else '파티원 모드 시작 대기' if member else '레이드 시작 대기' if raid else '파티 플레이 시작 대기' if party else '시작 대기')
             self.start_button.configure(state='disabled' if self.running or self.installing else 'normal')
 
     def start(self):
@@ -551,7 +560,7 @@ class App:
         self.settings_path.write_text(json.dumps(self.settings,ensure_ascii=False,indent=2),encoding='utf-8')
         self.completed_count.set('완료 0판')
         self.running=True;self.stop_event.clear();self.lock_controls(True)
-        self.players.new_run(self.content.get())
+        self.players.new_run('' if self.content.get()=='심층' else self.content.get())
         self.status.set('게임 창을 클릭하세요')
         self.log('시작: '+self.dungeon.get()+' / '+self.difficulty.get()+' / '+self.play_mode.get()+' — 게임 창이 앞에 있을 때만 인식·클릭합니다.')
         self.worker=threading.Thread(target=self.run,args=(hwnd,dict(self.settings)),daemon=True);self.worker.start()
@@ -564,10 +573,11 @@ class App:
     def run(self,hwnd,config):
         try:
             raid=config.get('content')=='레이드'
-            member=config.get('play_mode')==PLAY_MODES[2]
+            depth=config.get('content')=='심층'
+            member=not depth and config.get('play_mode')==PLAY_MODES[2]
             food_kind=selected_food_kind(config)
-            detector=RaidVision(BASE/'assets.json',food_kind) if raid else Vision(BASE/'assets.json',food_kind)
-            controller=RaidController(config['difficulty']) if raid and not member else Controller(config['dungeon'],config['difficulty'],config['repeat'],party=config.get('play_mode')==PLAY_MODES[1],party_member=member,alone=config.get('play_mode')==PLAY_MODES[3])
+            detector=DepthVision(BASE/'assets.json') if depth else RaidVision(BASE/'assets.json',food_kind) if raid else Vision(BASE/'assets.json',food_kind)
+            controller=DepthController() if depth else RaidController(config['difficulty']) if raid and not member else Controller(config['dungeon'],config['difficulty'],config['repeat'],party=config.get('play_mode')==PLAY_MODES[1],party_member=member,alone=config.get('play_mode')==PLAY_MODES[3])
             run_count=RunCount()
             ultimate = UltimateTiming()
             last_screen,streak,food_streak='',0,0
@@ -616,7 +626,7 @@ class App:
                     observation=detector.observe(recognition_frame,config['dungeon'],config['difficulty'],
                                                  after_clear=result_expected,**travel)
                     covered_entry = False
-                    if notice is not None and not raid and not member:
+                    if notice is not None and not raid and not depth and not member:
                         difficulty_box = DIFFICULTY_BOXES[DIFFICULTIES.index(config['difficulty'])]
                         covered_entry = (
                             observation.screen in ('detail', 'unknown')
@@ -664,7 +674,7 @@ class App:
                         ultimate.pause()
                         self.stop_event.wait(.10)
                         continue
-                    center_due=list_center.observe(observation.screen) if not member and not recovering else False
+                    center_due=list_center.observe(observation.screen) if not depth and not member and not recovering else False
                     if center_due and (not controller.combat_latched or controller.clear_clicked):
                         self.events.put(('status',('어비스 목록 확인','게임 화면 중앙보다 위로 마우스 이동 후 새 화면을 확인합니다.')))
                         if self.win.center_list_pointer(hwnd,self.stop_event):
@@ -760,6 +770,7 @@ class App:
                         self.events.put(('log',action.message+(f' / 찾은 버튼 위치 {action.point}' if action.key in ('abyss','dungeon') else '')))
                     if controller.state==State.BLOCKED:
                         self.events.put(('log',controller.reason))
+                        if observation.screen=='depth_no_offering':break
                         try:
                             if self.win.active(hwnd):self.save_problem(frame,{'version':VERSION,'reason':controller.reason,'screen':observation.screen,'template_scores':dict(detector.scores)})
                         except Exception:LOG.exception('오류 화면 저장 실패')
