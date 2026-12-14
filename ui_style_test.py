@@ -35,11 +35,13 @@ def exercise_style_controls(app,report_path):
     app.food_kind.set(original);app.food_changed()
     assert APP_NAME in [app.header.itemcget(i,'text') for i in app.header.find_all() if app.header.type(i)=='text']
     from choice_control import PLAY_MODES,DIFFICULTY_COLORS
-    from choice_control import SmoothChoice,CONTENT_TYPES,popup_position
+    from choice_control import SmoothChoice,CONTENT_TYPES,SEASON3_ABYSS,popup_position
     from vision import DUNGEONS
     assert isinstance(app.content_box,SmoothChoice) and isinstance(app.dungeon_box,SmoothChoice)
-    assert app.content_box.values==CONTENT_TYPES and app.dungeon_box.values==list(DUNGEONS)
+    assert app.content_box.values==[*CONTENT_TYPES, SEASON3_ABYSS] and app.dungeon_box.values==list(DUNGEONS)
     app.content.set('어비스');root.update()
+    app.content_box.choose(SEASON3_ABYSS)
+    assert app.content.get()=='어비스'
     for choice in (app.content_box,app.dungeon_box):
         choice.open();settle()
         assert choice.popup and choice.popup.winfo_height()>60
