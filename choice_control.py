@@ -7,6 +7,8 @@ import tkinter as tk
 from windows import WindowError, monitor_rectangles
 
 DIFFICULTY_COLORS={'입문':'#a084ff','어려움':'#ffc454','매우 어려움':'#ff6547','매우 어려움2':'#ff6547'}
+SEASON3_ABYSS = '시즌3 어비스'
+SEASON3_NOTICE = '시즌3 어비스  업데이트 예정'
 CONTENT_TYPES=['어비스','레이드','심층']
 PLAY_MODES=['함께하기*솔로 반복','함께하기*파티 반복','함께하기*파티원 모드','혼자하기']
 
@@ -45,9 +47,10 @@ def _native_window(user32, widget):
 
 
 class SmoothChoice(tk.Frame):
-    def __init__(self,parent,textvariable,values,colors=None,command=None,**kwargs):
+    def __init__(self,parent,textvariable,values,colors=None,command=None,disabled_values=(),**kwargs):
         super().__init__(parent,bg='#263550',highlightthickness=1,highlightbackground='#455577',**kwargs)
         self.variable=textvariable;self.values=list(values);self.colors=colors or {};self.command=command
+        self.disabled_values=frozenset(disabled_values)
         self.disabled=False;self.popup=None;self.job=None
         self.label=tk.Label(self,textvariable=textvariable,bg='#263550',anchor='w',padx=10,pady=8,font=('맑은 고딕',10))
         self.label.pack(side='left',fill='both',expand=True)
@@ -71,7 +74,7 @@ class SmoothChoice(tk.Frame):
     config=configure
 
     def choose(self,value):
-        if self.disabled:return
+        if self.disabled or value in self.disabled_values:return
         self.variable.set(value);self.dismiss()
         if self.command:self.command()
 
@@ -83,9 +86,16 @@ class SmoothChoice(tk.Frame):
         popup.configure(bg='#455577');popup.transient(self.winfo_toplevel())
         panel=tk.Frame(popup,bg='#111c30',padx=1,pady=1);panel.pack(fill='both',expand=True,padx=1,pady=1)
         for value in self.values:
-            label=tk.Label(panel,text=('✓  ' if value==self.variable.get() else '    ')+value,anchor='w',bg='#111c30',fg=self.colors.get(value,'#edf2ff'),padx=10,pady=10,font=('맑은 고딕',10))
-            label.pack(fill='x');label.bind('<Enter>',lambda e:e.widget.configure(bg='#293c58'));label.bind('<Leave>',lambda e:e.widget.configure(bg='#111c30'))
-            label.bind('<Button-1>',lambda e,v=value:self.choose(v))
+            unavailable=value in self.disabled_values
+            prefix='✓  ' if value==self.variable.get() else '    '
+            label=tk.Label(panel,text=prefix+value,anchor='w',bg='#111c30',
+                           fg='#8291aa' if unavailable else self.colors.get(value,'#edf2ff'),
+                           padx=10,pady=10,font=('맑은 고딕',10))
+            label.pack(fill='x')
+            if not unavailable:
+                label.bind('<Enter>',lambda e:e.widget.configure(bg='#293c58'))
+                label.bind('<Leave>',lambda e:e.widget.configure(bg='#111c30'))
+                label.bind('<Button-1>',lambda e,v=value:self.choose(v))
         popup.update_idletasks()
         width=max(self.winfo_width(),panel.winfo_reqwidth()+2)
         height=panel.winfo_reqheight()+2
