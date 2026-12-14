@@ -54,7 +54,7 @@ from installer import prepare_install, launch_installer, cleanup_updates
 from update_notice import UpdateNotice
 from ui_controls import SmoothCheckbutton, smooth_buttons,RoundScrollbar
 from ui_theme import LauncherHeader, app_icon
-from choice_control import SmoothChoice, DIFFICULTY_COLORS, PLAY_MODES, CONTENT_TYPES, normalize_play_mode
+from choice_control import SmoothChoice, DIFFICULTY_COLORS, PLAY_MODES, CONTENT_TYPES, SEASON3_ABYSS, SEASON3_NOTICE, normalize_play_mode
 from update_prompt import UpdatePrompt
 from players_sync import PlayerSync
 
@@ -182,7 +182,8 @@ class App:
         page.bind('<Configure>',lambda _:self.page_canvas.configure(scrollregion=self.page_canvas.bbox('all')))
         self.page_canvas.bind('<Configure>',lambda e:self.page_canvas.itemconfigure(window,width=e.width))
         self.root.bind('<MouseWheel>',self.scroll_page,add='+')
-        self.header=LauncherHeader(page,VERSION);self.header.pack(fill='x',pady=(0,14))
+        self.header=LauncherHeader(page,VERSION);self.header.pack(fill='x',pady=(0,8))
+        ttk.Label(page,text=SEASON3_NOTICE,style='Muted.Card.TLabel').pack(anchor='w',pady=(0,10))
         card=ttk.Frame(page,style='Card.TFrame',padding=14);card.pack(fill='x')
         ttk.Label(card,text='●  LIVE STATUS  /  현재 상태',style='Muted.Card.TLabel').pack(anchor='w')
         self.status=tk.StringVar(value='시작 대기')
@@ -203,7 +204,7 @@ class App:
         ttk.Label(selectors,text='콘텐츠',style='Card.TLabel').grid(row=0,column=0,sticky='w',pady=(0,5))
         self.content=tk.StringVar(value=self.settings.get('content','어비스'))
         if self.content.get() not in CONTENT_TYPES:self.content.set('어비스')
-        self.content_box=SmoothChoice(selectors,textvariable=self.content,values=CONTENT_TYPES);self.content_box.grid(row=1,column=0,sticky='ew',padx=(0,6))
+        self.content_box=SmoothChoice(selectors,textvariable=self.content,values=[*CONTENT_TYPES, SEASON3_ABYSS],disabled_values=(SEASON3_ABYSS,));self.content_box.grid(row=1,column=0,sticky='ew',padx=(0,6))
         self.content_hint=ttk.Label(destination_section,text='레이드 · 보상 확인·배 복귀·재출항 반복',foreground='#c6b5ff',style='Card.TLabel',padding=(0,8),wraplength=650)
         options=self.destination_options=ttk.Frame(destination_section,style='Surface.TFrame');options.pack(fill='x',pady=(8,0))
         options.columnconfigure(0,weight=1);options.columnconfigure(1,weight=1)
