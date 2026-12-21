@@ -18,9 +18,13 @@ from wipe_templates import WIPE_TEMPLATES
 from weekend_templates import WEEKEND_TEMPLATES
 from wipe import observe_wipe
 from restart_overlay import covers
+from season_templates import SEASON_TEMPLATES
 from food_templates import FOOD_TEMPLATES, FOOD_OPTIONS
 
 DUNGEONS = {'허상의 정박지': 'harbor', '광기의 동굴': 'cave', '흩어진 물길': 'water'}
+SEASON3_DUNGEONS = {'해저에 버려진 신전':'temple', '환영의 닻':'anchor', '진홍의 요람':'cradle'}
+ALL_DUNGEONS = {**DUNGEONS, **SEASON3_DUNGEONS}
+SEASON3_DIFFICULTIES = ['입문', '어려움']
 DIFFICULTIES = ['입문', '어려움', '매우 어려움', '매우 어려움2']
 DIFFICULTY_BOXES = [(26,170,80,205),(87,170,154,205),(160,170,256,205),(263,170,366,205)]
 
@@ -41,6 +45,7 @@ class Vision:
         self.food_kind=food_kind if food_kind in dict(FOOD_OPTIONS) else "none"
         self.data = json.loads(asset_path.read_text(encoding='utf-8'))
         self.data.update(DETAIL_TEMPLATES)
+        self.data.update(SEASON_TEMPLATES)
         self.data["solo_move"] = dict(RAID_TEMPLATES["r_move"])
         self.data["solo_wing"] = dict(RAID_TEMPLATES["r_wing"])
         self.data.update(HUD_TEMPLATES)
@@ -55,9 +60,9 @@ class Vision:
             self.data[name]=dict(self.data[name],roi=(350,180,760,870))
         # The food button sits beside the portrait, above the buff icon row.
         self.data['food']['roi'] = [65,45,250,180]
-        for key in DUNGEONS.values():
+        for key in ALL_DUNGEONS.values():
             # All three card labels share this column, including the supplied newer list.
-            self.data['list_'+key]['roi'] = [170,410,390,860]
+            self.data['list_'+key]['roi'] = [170,410,430,990]
         # Separate text searches so 어려움 cannot match inside 매우 어려움2.
         for title, box in zip(DIFFICULTIES, DIFFICULTY_BOXES):
             self.data['diff_'+title]['roi'] = list(box)
@@ -67,7 +72,7 @@ class Vision:
         for name, item in self.data.items():
             png = cv2.imdecode(np.frombuffer(base64.b64decode(item['png']), np.uint8), cv2.IMREAD_GRAYSCALE)
             self.templates[name] = [cv2.resize(png, None, fx=s, fy=s) for s in item['scales']]
-            if name in ('enter','together','solo','solo_move','solo_wing','encounter_label','detail_harbor','detail_cave','detail_water') or name.startswith('diff_'):
+            if name in ('enter','together','solo','solo_move','solo_wing','encounter_label') or name.startswith(('diff_', 'detail_', 'season')):
                 # Game UI scale is independent of the captured client dimensions.
                 for scale in (.8,.85,.9,.95,1.05,1.1,1.125,1.15,1.2,1.25,1.3,1.4):
                     scaled=cv2.resize(png,None,fx=scale,fy=scale)
@@ -91,6 +96,8 @@ class Vision:
                 # glyphs while still requiring the close button and a row anchor.
                 base=self.templates[name][0]
                 self.templates[name].extend(cv2.resize(base,None,fx=s,fy=s) for s in (.8,.85,.9,1.1,1.15,1.2,1.25,1.3))
+        # Additional anti-aliased lettering from the Season 3 detail screen.
+        self.templates['encounter_label'].extend(self.templates['season_encounter_label'])
         self.result_templates={name:[cv2.resize(self.templates[name][0],None,fx=s,fy=s) for s in (.8,.85,.9,.95,1.05,1.1,1.15,1.2,1.25,1.3)] for name in ('clear','touch','retry','exit','party_other')}
         self.stillness = Stillness()
         self.cache = {}
@@ -176,7 +183,7 @@ class Vision:
         enter = self.hit('enter')
         if enter is None or covers(notice, enter.center):
             return None
-        names = [name for name, key in DUNGEONS.items() if self.hit('detail_'+key)]
+        names = [name for name, key in ALL_DUNGEONS.items() if self.hit('detail_'+key)]
         if names != [dungeon]:
             return None
         selected = self.visible_difficulty_outline(frame, notice)
@@ -238,7 +245,7 @@ class Vision:
         # Match only the white dungeon name. The difficulty label and card tint
         # underneath are deliberately excluded from both identity and selection.
         if self.hit('list_title'):
-            return self.hit('list_'+DUNGEONS[dungeon])
+            return self.hit('list_'+ALL_DUNGEONS[dungeon])
         return None
 
     def menu_target(self):
@@ -379,14 +386,20 @@ class Vision:
             recovered=self.result_screen()
             if recovered is not None:return recovered
         if self.hit('list_title'):
+            modern = bool(self.hit('season3_marker') or self.hit('season2_marker'))
+            ready = modern and all(self.hit('list_'+key) for key in DUNGEONS.values())
             h=self.list_target(dungeon)
-            return Observation('list', {'dungeon':h.center} if h else {}, dungeon=dungeon if h else '')
+            # A partial Season 2 card below Season 3 must never be clicked.
+            needs_scroll = modern and dungeon in DUNGEONS and not ready
+            if needs_scroll:h=None
+            return Observation('list', {'dungeon':h.center} if h else {}, dungeon=dungeon if h else '',
+                               list_scroll_needed=needs_scroll)
         if self.hit('loading_name'):
             return Observation('loading')
         if (h := self.hit('skip')):
             return Observation('cutscene', {'skip': h.center})
         if (t := self.hit('together')) and ((e := self.hit('enter')) or self.hit('solo_move')):
-            names = [title for title,key in DUNGEONS.items() if self.hit('detail_'+key)]
+            names = [title for title,key in ALL_DUNGEONS.items() if self.hit('detail_'+key)]
             detected = names[0] if len(names)==1 else ''
             p['together'] = t.center
             if e:

@@ -6,7 +6,7 @@ from game_identity import is_game_window
 from window_sizing import covers_monitor, fit_framed_position, fitted_client, supported_client, client_point
 from privileges import process_elevated
 from mouse_sequence import deliver_click
-from list_centering import smooth_move,LIST_PARK_POINT,RAID_PARK_POINT
+from list_centering import smooth_move,held_drag,LIST_PARK_POINT,RAID_PARK_POINT
 
 
 def dpi_aware():
@@ -277,18 +277,33 @@ class Windows:
         px,py=client_point(target,(width,height))
         return smooth_move((point.x,point.y),(left+px,top+py),emit,ready,cancel.wait)
 
-    def click(self, hwnd, point):
-        # Recheck identity, rights and foreground before every click.
+    def drag_abyss_list(self,hwnd,cancel):
         self.ensure_game(hwnd)
         self.require_control_permission(hwnd)
-        if not self.active(hwnd):
-            raise WindowError('게임 창이 앞에 있지 않아 입력을 보류했습니다.')
-        left,top,width,height = self.rect(hwnd)
-        try:x,y=client_point(point,(width,height))
-        except ValueError as error:raise WindowError(str(error)) from error
+        rect=self.rect(hwnd)
+        left,top,width,height=rect
+        if not supported_client((width,height)):
+            raise WindowError('게임 화면 비율이 변경되어 드래그를 중단했습니다.')
+        def physical(point):
+            x,y=client_point(point,(width,height))
+            return left+x,top+y
+        start=physical((400,500));end=physical((400,270))
+        send=self._mouse_sender(*start)
+        cursor=W.POINT()
+        if not self.u.GetCursorPos(C.byref(cursor)):
+            raise WindowError('마우스 위치를 확인할 수 없습니다.')
+        def ready():
+            return not cancel.is_set() and self.active(hwnd) and self.rect(hwnd)==rect
+        def emit(point):
+            if not self.u.SetCursorPos(*point):raise WindowError('목록 드래그 이동에 실패했습니다.')
+        def move(pressed):
+            return smooth_move(start if pressed else (cursor.x,cursor.y),end if pressed else start,
+                               emit,ready,cancel.wait,steps=32 if pressed else 20)
+        return held_drag(move,send,ready,cancel.wait)
+
+    def _mouse_sender(self,sx,sy):
         vx,vy = self.u.GetSystemMetrics(76), self.u.GetSystemMetrics(77)
         vw,vh = self.u.GetSystemMetrics(78), self.u.GetSystemMetrics(79)
-        sx,sy = left+x, top+y
         if not (vx <= sx < vx+vw and vy <= sy < vy+vh):
             raise WindowError('클릭 위치가 모니터 밖에 있습니다.')
         class MOUSEINPUT(C.Structure):
@@ -312,5 +327,17 @@ class Windows:
             event.mi=MOUSEINPUT(ax if phase=='move' else 0,ay if phase=='move' else 0,0,flags,0,0)
             if self.u.SendInput(1,C.byref(event),C.sizeof(INPUT))!=1:
                 raise WindowError('마우스 입력이 전달되지 않았습니다. 게임과 앱의 실행 권한을 확인하세요.')
+        return send
+
+    def click(self, hwnd, point):
+        # Recheck identity, rights and foreground before every click.
+        self.ensure_game(hwnd)
+        self.require_control_permission(hwnd)
+        if not self.active(hwnd):
+            raise WindowError('게임 창이 앞에 있지 않아 입력을 보류했습니다.')
+        left,top,width,height = self.rect(hwnd)
+        try:x,y=client_point(point,(width,height))
+        except ValueError as error:raise WindowError(str(error)) from error
+        send=self._mouse_sender(left+x,top+y)
         if not deliver_click(send,lambda:self.active(hwnd)):
             raise WindowError('버튼 확인 중 게임 창이 비활성화되어 클릭을 보류했습니다.')

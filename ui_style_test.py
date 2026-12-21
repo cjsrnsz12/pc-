@@ -36,12 +36,20 @@ def exercise_style_controls(app,report_path):
     assert APP_NAME in [app.header.itemcget(i,'text') for i in app.header.find_all() if app.header.type(i)=='text']
     from choice_control import PLAY_MODES,DIFFICULTY_COLORS
     from choice_control import SmoothChoice,CONTENT_TYPES,SEASON3_ABYSS,popup_position
-    from vision import DUNGEONS
+    from vision import DUNGEONS,SEASON3_DUNGEONS,SEASON3_DIFFICULTIES
     assert isinstance(app.content_box,SmoothChoice) and isinstance(app.dungeon_box,SmoothChoice)
-    assert app.content_box.values==[*CONTENT_TYPES, SEASON3_ABYSS] and app.dungeon_box.values==list(DUNGEONS)
+    assert app.content_box.values==CONTENT_TYPES and app.dungeon_box.values==list(DUNGEONS)
     app.content.set('어비스');root.update()
     app.content_box.choose(SEASON3_ABYSS)
-    assert app.content.get()=='어비스'
+    assert app.content.get()==SEASON3_ABYSS
+    assert app.dungeon_box.values==list(SEASON3_DUNGEONS)
+    assert app.difficulty_box.values==SEASON3_DIFFICULTIES
+    assert app.dungeon.get() in SEASON3_DUNGEONS
+    app.dungeon_box.choose('진홍의 요람');app.difficulty_box.choose('입문');root.update()
+    app.content_box.choose('어비스');root.update()
+    app.content_box.choose(SEASON3_ABYSS);root.update()
+    assert (app.dungeon.get(),app.difficulty.get())==('진홍의 요람','입문')
+    app.content_box.choose('어비스');root.update()
     for choice in (app.content_box,app.dungeon_box):
         choice.open();settle()
         assert choice.popup and choice.popup.winfo_height()>60

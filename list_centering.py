@@ -49,3 +49,40 @@ def smooth_move(start,target,emit,ready,wait,steps=20):
         emit(point)
         if wait(.016):return False
     return ready()
+
+
+class AbyssListScroll:
+    """Retry only verified Season 2 lists, rearm on each new list visit."""
+    def __init__(self):
+        self.frames=0
+        self.attempts=0
+        self.next_at=0
+
+    def observe(self,observation,now):
+        if observation.screen!='list':
+            self.frames=0
+            if observation.screen not in ('unknown','mission'):
+                self.attempts=0;self.next_at=0
+            return False
+        if not observation.list_scroll_needed:
+            self.frames=0
+            return False
+        self.frames+=1
+        return self.frames>=2 and now>=self.next_at
+
+    def completed(self,now):
+        self.attempts+=1
+        self.frames=0
+        self.next_at=now+.7
+
+
+def held_drag(move,send,ready,wait):
+    """Release even when focus, cancellation or input delivery interrupts a drag."""
+    if not ready() or not move(False):return False
+    if wait(.08) or not ready():return False
+    try:
+        send('down')
+        if wait(.12) or not ready():return False
+        return move(True)
+    finally:
+        send('up')

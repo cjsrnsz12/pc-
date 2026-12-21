@@ -40,12 +40,12 @@ from restart_overlay import blocks_entry_settings, covers, mask_restart_notice
 from recognition_timing import UltimateTiming, poll_interval, same_detection
 from run_count import RunCount
 from food_templates import FOOD_OPTIONS, selected_food_kind
-from list_centering import ListCentering,RaidEntryCentering
+from list_centering import ListCentering,RaidEntryCentering,AbyssListScroll
 from capture_guard import CapturePause, within_desktop
 from window_sizing import supported_client
 from failure_diagnostics import save_failure,create_bundle,LOG_FILENAME
 from startup_notes import needs_notice, installed_release, mark_shown
-from vision import DIFFICULTY_BOXES, Vision, DUNGEONS, DIFFICULTIES
+from vision import DIFFICULTY_BOXES, Vision, DUNGEONS, DIFFICULTIES, SEASON3_DUNGEONS, SEASON3_DIFFICULTIES
 from windows import Windows, WindowError
 from privileges import permission_advice, relaunch_admin, process_elevated
 from updates import check_update, release_url, download_release, DownloadCancelled
@@ -204,7 +204,7 @@ class App:
         ttk.Label(selectors,text='콘텐츠',style='Card.TLabel').grid(row=0,column=0,sticky='w',pady=(0,5))
         self.content=tk.StringVar(value=self.settings.get('content','어비스'))
         if self.content.get() not in CONTENT_TYPES:self.content.set('어비스')
-        self.content_box=SmoothChoice(selectors,textvariable=self.content,values=[*CONTENT_TYPES, SEASON3_ABYSS],disabled_values=(SEASON3_ABYSS,));self.content_box.grid(row=1,column=0,sticky='ew',padx=(0,6))
+        self.content_box=SmoothChoice(selectors,textvariable=self.content,values=CONTENT_TYPES);self.content_box.grid(row=1,column=0,sticky='ew',padx=(0,6))
         self.content_hint=ttk.Label(destination_section,text='레이드 · 보상 확인·배 복귀·재출항 반복',foreground='#c6b5ff',style='Card.TLabel',padding=(0,8),wraplength=650)
         options=self.destination_options=ttk.Frame(destination_section,style='Surface.TFrame');options.pack(fill='x',pady=(8,0))
         options.columnconfigure(0,weight=1);options.columnconfigure(1,weight=1)
@@ -258,7 +258,8 @@ class App:
         ttk.Button(bottom,text='사용중인 플레이어',command=self.open_players).pack(side='right',padx=(0,8))
         ttk.Button(bottom,text='이모티콘 만들기',command=self.open_emoticons).pack(side='right',padx=(0,8))
         self._active_content='어비스'
-        self._content_values={'어비스':(self.dungeon.get(),self.difficulty.get()),'레이드':('카브락',self.settings.get('raid_difficulty','입문')),'심층':('현재 화면의 구역','매우 어려움')}
+        self._content_values={SEASON3_ABYSS:(self.settings.get('season3_dungeon','해저에 버려진 신전'),self.settings.get('season3_difficulty','어려움')),'어비스':(self.dungeon.get(),self.difficulty.get()),'레이드':('카브락',self.settings.get('raid_difficulty','입문')),'심층':('현재 화면의 구역','매우 어려움')}
+        if self._content_values[SEASON3_ABYSS][0] not in SEASON3_DUNGEONS or self._content_values[SEASON3_ABYSS][1] not in SEASON3_DIFFICULTIES:self._content_values[SEASON3_ABYSS]=('해저에 버려진 신전','어려움')
         if self._content_values['레이드'][1] not in RAID_DIFFICULTIES:self._content_values['레이드']=('카브락','입문')
         self.content.trace_add('write',self.content_changed)
         self.content_changed()
@@ -310,10 +311,12 @@ class App:
 
     def collect_settings(self):
         self._content_values[self._active_content]=(self.dungeon.get(),self.difficulty.get())
+        season3=self._content_values[SEASON3_ABYSS]
         abyss=self._content_values['어비스'];raid=self._content_values['레이드']
         return dict(self.settings,dungeon=self.dungeon.get(),difficulty=self.difficulty.get(),repeat=self.repeat.get(),
                     food=self.food_kind.get()!='none',food_kind=self.food_kind.get(),play_mode=self.play_mode.get(),content=self.content.get(),
-                    abyss_dungeon=abyss[0],abyss_difficulty=abyss[1],raid_difficulty=raid[1])
+                    abyss_dungeon=abyss[0],abyss_difficulty=abyss[1],raid_difficulty=raid[1],
+                    season3_dungeon=season3[0],season3_difficulty=season3[1])
 
     def food_changed(self):
         self.food.set(self.food_kind.get()!='none')
@@ -332,8 +335,8 @@ class App:
             else:widget.grid()
         self.mode_box.values=[PLAY_MODES[0], PLAY_MODES[2]] if raid else PLAY_MODES
         if raid and self.play_mode.get() not in self.mode_box.values:self.play_mode.set(PLAY_MODES[0])
-        self.dungeon_box.values=['현재 화면의 구역'] if depth else ['카브락'] if raid else list(DUNGEONS)
-        self.difficulty_box.values=['매우 어려움'] if depth else RAID_DIFFICULTIES if raid else DIFFICULTIES
+        self.dungeon_box.values=['현재 화면의 구역'] if depth else ['카브락'] if raid else list(SEASON3_DUNGEONS) if self._active_content==SEASON3_ABYSS else list(DUNGEONS)
+        self.difficulty_box.values=['매우 어려움'] if depth else RAID_DIFFICULTIES if raid else SEASON3_DIFFICULTIES if self._active_content==SEASON3_ABYSS else DIFFICULTIES
         destination,difficulty=self._content_values[self._active_content]
         self.dungeon.set(destination);self.difficulty.set(difficulty)
         self.destination_options.pack(fill='x',pady=(8,0))
@@ -348,6 +351,9 @@ class App:
         self.play_mode_changed()
 
     def destination_changed(self,_=None):
+        if self.content.get()==SEASON3_ABYSS:
+            self.difficulty.set('어려움')
+            return
         if self.content.get()!='어비스':return
         self.difficulty.set({'허상의 정박지':'매우 어려움','광기의 동굴':'어려움','흩어진 물길':'입문'}[self.dungeon.get()])
         self.log('목적지 변경: '+self.dungeon.get()+' — 화면의 실제 던전 이름과 선택 조건을 다시 확인합니다.')
@@ -583,7 +589,7 @@ class App:
             ultimate = UltimateTiming()
             last_screen,streak,food_streak='',0,0
             previous_observation=None
-            list_center=ListCentering();raid_center=RaidEntryCentering()
+            list_center=ListCentering();raid_center=RaidEntryCentering();list_scroll=AbyssListScroll()
             pause=CapturePause();last_status=None;unknown_since=None;warned=False
             diagnostics_saved=False
             notice_visible = False
@@ -675,6 +681,23 @@ class App:
                         ultimate.pause()
                         self.stop_event.wait(.10)
                         continue
+                    if not depth and not member and not recovering:
+                        scroll_due=list_scroll.observe(observation,now)
+                        if scroll_due:
+                            if list_scroll.attempts>=3:
+                                raise WindowError('시즌2 목록 드래그 후 던전 3개를 확인하지 못했습니다. 화면 가림·UI 배율을 확인하세요.')
+                            self.events.put(('status',('시즌2 목록 펼치기','화면 중앙을 누른 채 위로 드래그합니다.')))
+                            if self.win.drag_abyss_list(hwnd,self.stop_event):
+                                list_scroll.completed(time.monotonic())
+                                list_center.completed()
+                                self.events.put(('log','시즌2 목록: 중앙에서 위로 드래그 완료 → 새 화면에서 던전 3개 이름 재확인'))
+                            previous_observation=None;streak=0;last_screen='';last_status=None
+                            ultimate.pause()
+                            self.stop_event.wait(.15)
+                            continue
+                        if observation.list_scroll_needed:
+                            self.stop_event.wait(.10)
+                            continue
                     center_due=list_center.observe(observation.screen) if not depth and not member and not recovering else False
                     if center_due and (not controller.combat_latched or controller.clear_clicked):
                         self.events.put(('status',('어비스 목록 확인','게임 화면 중앙보다 위로 마우스 이동 후 새 화면을 확인합니다.')))
@@ -751,7 +774,7 @@ class App:
                     ):
                         action = Action('ultimate', ultimate_point, '전투 중 · 6번 궁극기 클릭')
                     if controller.wipe_recoveries!=before_recoveries:
-                        detector.stillness.reset();list_center=ListCentering();raid_center=RaidEntryCentering()
+                        detector.stillness.reset();list_center=ListCentering();raid_center=RaidEntryCentering();list_scroll=AbyssListScroll()
                         previous_observation=None;streak=0;food_streak=0;last_screen='';last_status=None
                     if not member and streak>=2 and run_count.observe(observation.screen,controller):
                         self.events.put(('completed',run_count.total))

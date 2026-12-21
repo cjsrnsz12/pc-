@@ -1,7 +1,7 @@
 {
-  "version": "1.1.44",
-  "title": "음식 선택 설정",
-  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.44",
-  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.44/AbyssHelper.exe",
-  "notes": "선택 안 함 / 여행자 간식 / 삶은 달걀 중 선택 · 어비스와 레이드에서 선택한 음식만 인식해 사용합니다."
+  "version": "1.1.63",
+  "title": "시즌3 어비스 추가 · 시즌2 목록 드래그",
+  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.63",
+  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.63/AbyssHelper.exe",
+  "notes": "시즌3 던전 3종 추가 · 시즌2 최초/재입장 목록 자동 드래그 · 시즌별 목적지와 난이도 저장"
 }

@@ -8,8 +8,8 @@ from windows import WindowError, monitor_rectangles
 
 DIFFICULTY_COLORS={'입문':'#a084ff','어려움':'#ffc454','매우 어려움':'#ff6547','매우 어려움2':'#ff6547'}
 SEASON3_ABYSS = '시즌3 어비스'
-SEASON3_NOTICE = '시즌3 어비스  업데이트 예정'
-CONTENT_TYPES=['어비스','레이드','심층']
+SEASON3_NOTICE = '어비스 시즌2 · 시즌3 지원'
+CONTENT_TYPES=['어비스',SEASON3_ABYSS,'레이드','심층']
 PLAY_MODES=['함께하기*솔로 반복','함께하기*파티 반복','함께하기*파티원 모드','혼자하기']
 
 _LEGACY_PLAY_MODES = {

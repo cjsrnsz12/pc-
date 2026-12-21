@@ -35,6 +35,7 @@ class Observation:
     wipe_verified: bool = False
     restart_entry: bool = False
     solo_selected: bool = False
+    list_scroll_needed: bool = False
 
 
 @dataclass(frozen=True)
