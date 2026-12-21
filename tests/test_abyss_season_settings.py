@@ -20,7 +20,7 @@ class Widget:
 
 
 def methods():
-    tree=ast.parse((Path(__file__).resolve().parents[1]/'app.py').read_text())
+    tree=ast.parse((Path(__file__).resolve().parents[1]/'app.py').read_text(encoding='utf-8'))
     cls=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=='App')
     selected=[n for n in cls.body if isinstance(n,ast.FunctionDef) and n.name in ('content_changed','collect_settings','destination_changed')]
     scope=dict(globals(),RAID_DIFFICULTIES=['입문','어려움'])
