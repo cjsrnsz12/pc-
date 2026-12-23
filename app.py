@@ -126,8 +126,9 @@ class App:
         self.log('게임 창 자동 맞추기 또는 시작을 누르면 필요한 권한을 확인합니다. 권한 확인 버튼으로도 볼 수 있습니다.')
         root.after(100,self.pump)
         root.after(min(1000,_handler.next_cleanup_ms()),self.maintain_logs)
-        root.after(1600,self.update_check)
-        if '--smoke-test' not in sys.argv:root.after(700,self.first_launch)
+        if '--smoke-test' not in sys.argv:
+            root.after(1600,self.update_check)
+            root.after(700,self.first_launch)
         if '--update-ready' in sys.argv:
             ready=Path(sys.argv[sys.argv.index('--update-ready')+1]).resolve()
             if ready.parent.parent==(DATA/'updates').resolve() and ready.parent.name.startswith('session-'):
