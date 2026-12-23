@@ -11,7 +11,7 @@ class UpdatePrompt:
         self.app=app;self.release=None;self.closed=False
         self.dialog=tk.Toplevel(app.root);self.dialog.title('새 버전 업데이트');self.dialog.configure(bg='#0c1220');self.dialog.transient(app.root)
         self.dialog.protocol('WM_DELETE_WINDOW',self.close)
-        frame=self.frame=ttk.Frame(self.dialog,padding=22);frame.pack(fill='both',expand=True)
+        frame=self.frame=ttk.Frame(self.dialog,padding=22);frame.place(x=0,y=0,relwidth=1,relheight=1)
         self.footer=ttk.Frame(frame);self.footer.pack(side='bottom',fill='x',pady=(16,0))
         self.primary=ttk.Button(self.footer,text='지금 업데이트',style='Start.TButton',state='disabled',command=self.install)
         self.details=ttk.Button(self.footer,text='업데이트 내용',state='disabled',command=self.open_details)

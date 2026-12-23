@@ -53,7 +53,7 @@ def exercise_update_dialogs(app,report_path):
                     and notice._layout_job is None and notice._reflow_job is None):
                 return
             time.sleep(.01)
-        raise AssertionError('Update dialog did not settle after resizing')
+        raise AssertionError(('Update dialog did not settle after resizing',notice.dialog.geometry(),notice.dialog.state(),notice.dialog.winfo_ismapped(),notice.frame.winfo_width(),notice.frame.winfo_reqwidth(),notice.header.winfo_width(),notice.header.winfo_reqwidth(),notice._layout_job,notice._reflow_job))
     called=[];closed=[];old_close=app.close;app.close=lambda:closed.append(True)
     def download(r,p,report,cancel):Path(p).write_bytes(b'MZ-test');report(7,7);called.append('download');return p
     def prepare(p,*args):f=Path(p).parent/'test-plan.json';f.write_text('{}');called.append('prepare');return f

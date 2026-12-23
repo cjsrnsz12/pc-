@@ -33,7 +33,7 @@ class UpdateNotice:
         self.dialog=tk.Toplevel(app.root);self.dialog.title('업데이트 소식');self.dialog.geometry('700x700')
         self.dialog.configure(bg='#0c1220');self.dialog.transient(app.root)
         self.dialog.protocol('WM_DELETE_WINDOW',self.close)
-        frame=self.frame=ttk.Frame(self.dialog,padding=24);frame.pack(fill='both',expand=True)
+        frame=self.frame=ttk.Frame(self.dialog,padding=24);frame.place(x=0,y=0,relwidth=1,relheight=1)
         self.footer=ttk.Frame(frame);self.footer.pack(side='bottom',fill='x')
         header=self.header=ttk.Frame(frame);header.pack(side='top',fill='x')
         self.heading=ttk.Label(header,text='업데이트 확인 중',font=('맑은 고딕',20,'bold'));self.heading.pack(fill='x')
