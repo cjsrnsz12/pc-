@@ -42,6 +42,18 @@ def exercise_update_dialogs(app,report_path):
     def inside(widget,dialog):
         return (widget.winfo_rooty()>=dialog.winfo_rooty() and
                 widget.winfo_rooty()+widget.winfo_height()<=dialog.winfo_rooty()+dialog.winfo_height()+1)
+    def settle_layout(notice):
+        # Native Windows resize notifications arrive after geometry() returns.
+        # Wait for the frame to adopt the client width before measuring text.
+        end=time.monotonic()+3
+        while time.monotonic()<end:
+            root.update()
+            if (notice.frame.winfo_width()==notice.dialog.winfo_width()
+                    and notice.header.winfo_width()==notice.dialog.winfo_width()-48
+                    and notice._layout_job is None and notice._reflow_job is None):
+                return
+            time.sleep(.01)
+        raise AssertionError('Update dialog did not settle after resizing')
     called=[];closed=[];old_close=app.close;app.close=lambda:closed.append(True)
     def download(r,p,report,cancel):Path(p).write_bytes(b'MZ-test');report(7,7);called.append('download');return p
     def prepare(p,*args):f=Path(p).parent/'test-plan.json';f.write_text('{}');called.append('prepare');return f
@@ -59,7 +71,7 @@ def exercise_update_dialogs(app,report_path):
             notice.notes.configure(font=('맑은 고딕',points))
             for button in notice.action_buttons:ttk.Style(button).configure(button.cget('style'),font=('맑은 고딕',points))
             for width in (520,600,700):
-                notice.dialog.geometry(f'{width}x450');root.update()
+                notice.dialog.geometry(f'{width}x450');settle_layout(notice)
                 for widget in (*labels,*notice.action_buttons,*notice.legend_labels):
                     assert inside(widget,notice.dialog), (points,width,widget)
                     assert widget.winfo_rootx()>=notice.dialog.winfo_rootx()
@@ -70,7 +82,7 @@ def exercise_update_dialogs(app,report_path):
         for label,original in zip(labels,original_fonts):label.configure(font=original)
         notice.notes.configure(font=original_note_font)
         for button in notice.action_buttons:ttk.Style(button).configure(button.cget('style'),font=('맑은 고딕',10))
-        notice.dialog.geometry('600x450');root.update()
+        notice.dialog.geometry('600x450');settle_layout(notice)
         assert inside(notice.primary,notice.dialog) and inside(notice.close_button,notice.dialog)
         assert isinstance(notice.scroll,RoundScrollbar)
         assert notice.scroll.winfo_viewable() and notice.scroll.winfo_width()>=12
