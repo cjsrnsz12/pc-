@@ -54,7 +54,7 @@ class UpdateNotice:
         self.actions=ttk.Frame(self.footer);self.actions.pack(fill='x',pady=(10,0))
         row=self.actions
         self.primary=ttk.Button(row,text='업데이트',style='Start.TButton',state='disabled',command=self.begin)
-        self.cancel_button=ttk.Button(row,text='다운로드 취소',command=self.request_cancel,state='disabled')
+        self.cancel_button=ttk.Button(row,text='취소',command=self.request_cancel,state='disabled')
         self.close_button=ttk.Button(row,text='닫기',command=self.close)
         extra=self.actions
         self.file_button=ttk.Button(extra,text='파일만 받기',command=lambda:self.begin(False),state='disabled')
@@ -64,6 +64,11 @@ class UpdateNotice:
         self._reflow_job=None
         self.dialog.bind('<Configure>',self.wrap_footer,add='+')
         smooth_buttons(self.dialog)
+        for button in self.action_buttons:
+            # The cat border already supplies its own insets. Avoid adding a
+            # second large text margin or ttk's default nine-character width.
+            button.configure(width=0)
+            ttk.Style(button).configure(button.cget('style'),padding=(4,4,4,4))
         if release:self.set_release(release)
         self.show();app.root.after(80,self.poll)
 

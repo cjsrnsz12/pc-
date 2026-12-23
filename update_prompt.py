@@ -25,6 +25,11 @@ class UpdatePrompt:
         self.hint_label=ttk.Label(frame,text='업데이트하면 앱이 다시 실행됩니다. 설정은 유지되고 매크로는 중지됩니다.',style='Muted.TLabel',wraplength=490);self.hint_label.pack(anchor='w')
         self.dialog.bind('<Configure>',self.wrap_body,add='+')
         smooth_buttons(self.dialog)
+        for button in self.action_buttons:
+            # The cat border already supplies its own insets. Avoid adding a
+            # second large text margin or ttk's default nine-character width.
+            button.configure(width=0)
+            ttk.Style(button).configure(button.cget('style'),padding=(4,4,4,4))
         if release:self.set_release(release)
         self.show()
 
