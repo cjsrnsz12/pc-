@@ -63,7 +63,7 @@ def exercise_update_dialogs(app,report_path):
                 for widget in (*labels,*notice.action_buttons,*notice.legend_labels):
                     assert inside(widget,notice.dialog), (points,width,widget)
                     assert widget.winfo_rootx()>=notice.dialog.winfo_rootx()
-                    assert widget.winfo_rootx()+widget.winfo_width()<=notice.dialog.winfo_rootx()+notice.dialog.winfo_width()+1
+                    assert widget.winfo_rootx()+widget.winfo_width()<=notice.dialog.winfo_rootx()+notice.dialog.winfo_width()+1, (points,width,str(widget),widget.cget('text'),widget.winfo_reqwidth(),widget.winfo_width(),widget.winfo_rootx(),notice.dialog.winfo_width(),notice.dialog.winfo_rootx())
                     assert widget.winfo_height()>=widget.winfo_reqheight()
                 line=font.Font(notice.notes,font=notice.notes.cget('font')).metrics('linespace')
                 assert notice.notes.winfo_height()>=line*2

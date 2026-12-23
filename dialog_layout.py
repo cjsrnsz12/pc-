@@ -40,9 +40,9 @@ def flow_rows(widths, available, gap=8, max_columns=2):
 
 def keep_dialog_readable(dialog,needed,minimum=440):
     limit=getattr(dialog,'_usable_height',dialog.winfo_screenheight()-80)
-    width,_=dialog.minsize()
+    width,previous=dialog.minsize()
     needed=min(limit,max(minimum,needed))
-    dialog.minsize(width,needed)
+    if needed!=previous:dialog.minsize(width,needed)
     height=min(limit,max(needed,dialog.winfo_height()))
     y=min(dialog.winfo_y(),getattr(dialog,'_work_bottom',dialog.winfo_screenheight()-12)
           -height-getattr(dialog,'_frame_height',40))

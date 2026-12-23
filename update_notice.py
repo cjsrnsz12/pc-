@@ -61,14 +61,21 @@ class UpdateNotice:
         self.folder_button=ttk.Button(extra,text='저장 폴더',command=lambda:os.startfile(self.saved.parent),state='disabled')
         self.action_buttons=[self.primary,self.close_button,self.file_button,self.cancel_button,self.folder_button]
         self._layout_job=None
+        self._reflow_job=None
         self.dialog.bind('<Configure>',self.wrap_footer,add='+')
         smooth_buttons(self.dialog)
         if release:self.set_release(release)
         self.show();app.root.after(80,self.poll)
 
     def wrap_footer(self,event):
-        if event.widget is self.dialog:
-            self.reflow(max(1,event.width-48))
+        if event.widget is self.dialog and self._reflow_job is None:
+            # Theme/font changes publish requested button sizes on Tk's idle
+            # queue. Measure after those updates, not inside Configure itself.
+            self._reflow_job=self.dialog.after_idle(self.reflow_from_client)
+
+    def reflow_from_client(self):
+        self._reflow_job=None
+        if not self.closed:self.reflow(max(1,self.dialog.winfo_width()-48))
 
     def reflow(self,width):
         # Use the actual client width; long Korean headings, versions and status
@@ -253,5 +260,7 @@ class UpdateNotice:
         self.closed=True;self.cancel.set()
         if self._layout_job is not None:
             self.dialog.after_cancel(self._layout_job);self._layout_job=None
+        if self._reflow_job is not None:
+            self.dialog.after_cancel(self._reflow_job);self._reflow_job=None
         self.dialog.destroy()
         if not self.thread or not self.thread.is_alive():self.reset()
