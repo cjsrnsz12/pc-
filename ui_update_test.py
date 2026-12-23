@@ -21,7 +21,7 @@ def exercise_update_buttons(app):
             root.update()
             if predicate():return
             time.sleep(.01)
-        raise AssertionError('Update button UI transition timed out')
+        raise AssertionError(('Update button UI transition timed out',notice.phase if notice else None,notice.primary.cget('state') if notice else None,notice.release if notice else None,app.installing,calls,errors))
     def prepare(path,*args):
         calls.append('prepare');p=Path(path).parent/'test-plan.json';p.write_text('{}');return p
     def launch(path):calls.append('launch')

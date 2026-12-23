@@ -17,6 +17,13 @@ def exercise_style_controls(app,report_path):
     def settle(seconds=.23):
         end=time.monotonic()+seconds
         while time.monotonic()<end:root.update();time.sleep(.01)
+    def button_labels(widget):
+        labels=[]
+        for child in widget.winfo_children():
+            if isinstance(child,ttk.Button):labels.append(child.cget('text'))
+            labels.extend(button_labels(child))
+        return labels
+    assert not {'사용중인 플레이어','이모티콘 만들기','이모티콘 공방'} & set(button_labels(root))
     assert app.count_label.winfo_viewable()
     assert app.completed_count.get()=='완료 0판'
     app.completed_count.set('완료 12판');app.stop()

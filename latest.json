@@ -1,7 +1,7 @@
 {
-  "version": "1.1.64",
-  "title": "시즌3 어비스 추가 · 시즌2 목록 드래그",
-  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.64",
-  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.64/AbyssHelper.exe",
-  "notes": "시즌3 던전 3종 추가 · 시즌2 최초/재입장 목록 자동 드래그 · 시즌별 목적지와 난이도 저장"
+  "version": "1.1.65",
+  "title": "PC 기능 정리 · 업데이트 소식 표시 개선",
+  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.65",
+  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.65/AbyssHelper.exe",
+  "notes": "사용중인 플레이어·이모티콘 공방 제거 · 닉네임 없이 시작 · 업데이트 소식 글씨 잘림과 버튼 배치 개선"
 }

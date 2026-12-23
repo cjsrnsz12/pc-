@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import ttk
 from version import VERSION
 from ui_controls import smooth_buttons
-from dialog_layout import fit_dialog
+from dialog_layout import fit_dialog, flow_rows, keep_dialog_readable
 
 
 class UpdatePrompt:
@@ -11,25 +11,42 @@ class UpdatePrompt:
         self.app=app;self.release=None;self.closed=False
         self.dialog=tk.Toplevel(app.root);self.dialog.title('새 버전 업데이트');self.dialog.configure(bg='#0c1220');self.dialog.transient(app.root)
         self.dialog.protocol('WM_DELETE_WINDOW',self.close)
-        frame=ttk.Frame(self.dialog,padding=22);frame.pack(fill='both',expand=True)
+        frame=self.frame=ttk.Frame(self.dialog,padding=22);frame.place(x=0,y=0,relwidth=1,relheight=1)
         self.footer=ttk.Frame(frame);self.footer.pack(side='bottom',fill='x',pady=(16,0))
-        self.primary=ttk.Button(self.footer,text='지금 업데이트',style='Start.TButton',state='disabled',command=self.install);self.primary.pack(side='left')
-        self.details=ttk.Button(self.footer,text='업데이트 내용',state='disabled',command=self.open_details);self.details.pack(side='left',padx=8)
-        ttk.Button(self.footer,text='나중에',command=self.close).pack(side='right')
+        self.primary=ttk.Button(self.footer,text='지금 업데이트',style='Start.TButton',state='disabled',command=self.install)
+        self.details=ttk.Button(self.footer,text='업데이트 내용',state='disabled',command=self.open_details)
+        self.later=ttk.Button(self.footer,text='나중에',command=self.close)
+        self.action_buttons=[self.primary,self.details,self.later]
+        self._layout_job=None
         self.heading=ttk.Label(frame,text='새 버전 확인 중…',font=('맑은 고딕',19,'bold'));self.heading.pack(anchor='w',pady=(0,10))
-        self.version=ttk.Label(frame,text='최신 버전 정보를 확인하고 있습니다.',foreground='#79b8ff');self.version.pack(anchor='w')
+        self.version=ttk.Label(frame,text='최신 버전 정보를 확인하고 있습니다.',foreground='#79b8ff');self.version.pack(fill='x')
         self.status=tk.StringVar(value='새 버전이 있으면 이 창에서 바로 업데이트할 수 있습니다.')
         self.status_label=ttk.Label(frame,textvariable=self.status,wraplength=490);self.status_label.pack(anchor='w',pady=(15,8))
         self.hint_label=ttk.Label(frame,text='업데이트하면 앱이 다시 실행됩니다. 설정은 유지되고 매크로는 중지됩니다.',style='Muted.TLabel',wraplength=490);self.hint_label.pack(anchor='w')
         self.dialog.bind('<Configure>',self.wrap_body,add='+')
         smooth_buttons(self.dialog)
+        for button in self.action_buttons:
+            # The cat border already supplies its own insets. Avoid adding a
+            # second large text margin or ttk's default nine-character width.
+            button.configure(width=0)
+            ttk.Style(button).configure(button.cget('style'),padding=(4,4,4,4))
         if release:self.set_release(release)
         self.show()
 
     def wrap_body(self,event):
         if event.widget is self.dialog:
             width=max(240,event.width-44)
-            self.heading.configure(wraplength=width);self.status_label.configure(wraplength=width);self.hint_label.configure(wraplength=width)
+            for label in (self.version,self.heading,self.status_label,self.hint_label):
+                label.configure(wraplength=width,justify='left')
+            for column in range(3):self.footer.columnconfigure(column,weight=0,minsize=0)
+            for widget,(row,column) in zip(self.action_buttons,flow_rows([w.winfo_reqwidth() for w in self.action_buttons],width)):
+                widget.grid(row=row,column=column,sticky='ew',padx=(0,8),pady=(0,6))
+                self.footer.columnconfigure(column,weight=1)
+            if self._layout_job is None:self._layout_job=self.dialog.after_idle(self.keep_text_visible)
+
+    def keep_text_visible(self):
+        self._layout_job=None
+        if not self.closed:keep_dialog_readable(self.dialog,self.frame.winfo_reqheight(),250)
 
     def show(self):
         if self.closed:return
@@ -71,4 +88,6 @@ class UpdatePrompt:
 
     def close(self):
         if self.closed:return
-        self.closed=True;self.dialog.destroy()
+        self.closed=True
+        if self._layout_job is not None:self.dialog.after_cancel(self._layout_job);self._layout_job=None
+        self.dialog.destroy()
