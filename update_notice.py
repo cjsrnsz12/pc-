@@ -15,7 +15,7 @@ from installer import prepare_install, launch_installer
 from release_notes import KINDS, grouped_changes
 from version import VERSION
 from ui_controls import smooth_buttons,RoundScrollbar
-from dialog_layout import fit_dialog
+from dialog_layout import fit_dialog, flow_rows, keep_dialog_readable
 
 
 @dataclass
@@ -33,15 +33,15 @@ class UpdateNotice:
         self.dialog=tk.Toplevel(app.root);self.dialog.title('업데이트 소식');self.dialog.geometry('700x700')
         self.dialog.configure(bg='#0c1220');self.dialog.transient(app.root)
         self.dialog.protocol('WM_DELETE_WINDOW',self.close)
-        frame=ttk.Frame(self.dialog,padding=24);frame.pack(fill='both',expand=True)
+        frame=self.frame=ttk.Frame(self.dialog,padding=24);frame.pack(fill='both',expand=True)
         self.footer=ttk.Frame(frame);self.footer.pack(side='bottom',fill='x')
-        header=ttk.Frame(frame);header.pack(side='top',fill='x')
-        self.heading=ttk.Label(header,text='업데이트 확인 중',font=('맑은 고딕',20,'bold'));self.heading.pack(anchor='w')
-        self.version=ttk.Label(header,text='새 버전 정보를 가져오고 있습니다.',foreground='#9caccc');self.version.pack(anchor='w',pady=(8,10))
-        legend=ttk.Frame(header);legend.pack(fill='x',pady=(0,8))
-        for _,title,color in KINDS:ttk.Label(legend,text='● '+title,foreground=color).pack(side='left',padx=(0,18))
+        header=self.header=ttk.Frame(frame);header.pack(side='top',fill='x')
+        self.heading=ttk.Label(header,text='업데이트 확인 중',font=('맑은 고딕',20,'bold'));self.heading.pack(fill='x')
+        self.version=ttk.Label(header,text='새 버전 정보를 가져오고 있습니다.',foreground='#9caccc');self.version.pack(fill='x',pady=(8,10))
+        self.legend=ttk.Frame(header);self.legend.pack(fill='x',pady=(0,8))
+        self.legend_labels=[ttk.Label(self.legend,text='● '+title,foreground=color) for _,title,color in KINDS]
         notes_frame=ttk.Frame(frame);notes_frame.pack(fill='both',expand=True)
-        self.notes=tk.Text(notes_frame,bg='#09101b',fg='#edf2ff',relief='flat',wrap='word',font=('맑은 고딕',10),padx=14,pady=12,state='disabled',height=6)
+        self.notes=tk.Text(notes_frame,bg='#09101b',fg='#edf2ff',relief='flat',wrap='word',font=('맑은 고딕',10),padx=14,pady=14,spacing2=3,state='disabled',height=6)
         self.scroll=RoundScrollbar(notes_frame,command=self.notes.yview,bg='#09101b');self.scroll.pack(side='right',fill='y');self.notes.configure(yscrollcommand=self.scroll.set)
         self.notes.pack(side='left',fill='both',expand=True)
         for kind,_,color in KINDS:
@@ -49,15 +49,18 @@ class UpdateNotice:
             self.notes.tag_configure(kind+'_heading',foreground=color,font=('맑은 고딕',12,'bold'),spacing1=12,spacing3=6)
         self.progress=ttk.Progressbar(self.footer,mode='determinate',maximum=100);self.progress.pack(fill='x',pady=(14,4))
         self.status=tk.StringVar(value='업데이트 확인 중…')
-        self.status_label=ttk.Label(self.footer,textvariable=self.status,wraplength=600);self.status_label.pack(anchor='w',pady=(3,6))
-        self.hint_label=ttk.Label(self.footer,text='이 버전의 변경 사항만 표시합니다. 업데이트 시 매크로는 중지되고 설정은 유지됩니다.',style='Muted.TLabel',wraplength=600);self.hint_label.pack(anchor='w')
-        row=ttk.Frame(self.footer);row.pack(fill='x',pady=(14,0))
-        self.primary=ttk.Button(row,text='업데이트',style='Start.TButton',state='disabled',command=self.begin);self.primary.pack(side='left')
-        self.cancel_button=ttk.Button(row,text='다운로드 취소',command=self.request_cancel,state='disabled');self.cancel_button.pack(side='left',padx=8)
-        self.close_button=ttk.Button(row,text='닫기',command=self.close);self.close_button.pack(side='right')
-        extra=ttk.Frame(self.footer);extra.pack(fill='x',pady=(8,0))
-        self.file_button=ttk.Button(extra,text='파일만 다운로드',command=lambda:self.begin(False),state='disabled');self.file_button.pack(side='left')
-        self.folder_button=ttk.Button(extra,text='저장 폴더 열기',command=lambda:os.startfile(self.saved.parent),state='disabled');self.folder_button.pack(side='left',padx=8)
+        self.status_label=ttk.Label(self.footer,textvariable=self.status,wraplength=600);self.status_label.pack(fill='x',pady=(3,6))
+        self.hint_label=ttk.Label(self.footer,text='이 버전의 변경 사항만 표시합니다. 업데이트 시 매크로는 중지되고 설정은 유지됩니다.',style='Muted.TLabel',wraplength=600);self.hint_label.pack(fill='x')
+        self.actions=ttk.Frame(self.footer);self.actions.pack(fill='x',pady=(10,0))
+        row=self.actions
+        self.primary=ttk.Button(row,text='업데이트',style='Start.TButton',state='disabled',command=self.begin)
+        self.cancel_button=ttk.Button(row,text='다운로드 취소',command=self.request_cancel,state='disabled')
+        self.close_button=ttk.Button(row,text='닫기',command=self.close)
+        extra=self.actions
+        self.file_button=ttk.Button(extra,text='파일만 받기',command=lambda:self.begin(False),state='disabled')
+        self.folder_button=ttk.Button(extra,text='저장 폴더',command=lambda:os.startfile(self.saved.parent),state='disabled')
+        self.action_buttons=[self.primary,self.close_button,self.file_button,self.cancel_button,self.folder_button]
+        self._layout_job=None
         self.dialog.bind('<Configure>',self.wrap_footer,add='+')
         smooth_buttons(self.dialog)
         if release:self.set_release(release)
@@ -65,14 +68,42 @@ class UpdateNotice:
 
     def wrap_footer(self,event):
         if event.widget is self.dialog:
-            width=max(240,event.width-48)
-            self.status_label.configure(wraplength=width);self.hint_label.configure(wraplength=width)
+            self.reflow(max(1,event.width-48))
+
+    def reflow(self,width):
+        # Use the actual client width; long Korean headings, versions and status
+        # messages must wrap along with the release notes.
+        for label in (self.heading,self.version,self.status_label,self.hint_label):
+            label.configure(wraplength=width,anchor='w',justify='left')
+        for column in range(3):
+            self.legend.columnconfigure(column,weight=0,minsize=0)
+            self.actions.columnconfigure(column,weight=0,minsize=0)
+        for group,parent,columns,gap in ((self.legend_labels,self.legend,3,14),
+                                         (self.action_buttons,self.actions,2,8)):
+            positions=flow_rows([button.winfo_reqwidth() for button in group],width,gap,columns)
+            for widget,(row,column) in zip(group,positions):
+                widget.grid(row=row,column=column,sticky='ew',padx=(0,gap),pady=(0,6))
+                if group is self.action_buttons:parent.columnconfigure(column,weight=1)
+        if self._layout_job is None:
+            self._layout_job=self.dialog.after_idle(self.keep_text_visible)
+
+    def keep_text_visible(self):
+        self._layout_job=None
+        if self.closed:return
+        # Reserve two complete note lines even when a larger Windows font makes
+        # the heading or footer taller. Remaining notes stay scrollable.
+        from tkinter import font
+        line=font.Font(self.notes,font=self.notes.cget('font')).metrics('linespace')
+        needed=self.header.winfo_reqheight()+(self.footer.winfo_reqheight() if self.footer.winfo_manager() else 0)+48+2*line+28
+        keep_dialog_readable(self.dialog,needed)
 
     def show(self):
         if self.closed:return
         if self.app.root.state()=='iconic':self.app.root.deiconify()
         self.dialog.deiconify();self.dialog.lift()
         fit_dialog(self.app,self.dialog,(700,700),(520,440))
+        self.dialog.update_idletasks()
+        self.reflow(max(1,self.dialog.winfo_width()-48))
         self.dialog.attributes('-topmost',True)
         self.app.root.after(1800,lambda:self.dialog.attributes('-topmost',False) if not self.closed else None)
 
@@ -219,5 +250,8 @@ class UpdateNotice:
     def close(self):
         if self.closed:return
         if self.phase=='installing':self.status.set('앱을 종료하고 설치 중입니다. 잠시 기다려 주세요.');return
-        self.closed=True;self.cancel.set();self.dialog.destroy()
+        self.closed=True;self.cancel.set()
+        if self._layout_job is not None:
+            self.dialog.after_cancel(self._layout_job);self._layout_job=None
+        self.dialog.destroy()
         if not self.thread or not self.thread.is_alive():self.reset()
