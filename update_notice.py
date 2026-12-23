@@ -41,16 +41,16 @@ class UpdateNotice:
         self.legend=ttk.Frame(header);self.legend.pack(fill='x',pady=(0,8))
         self.legend_labels=[ttk.Label(self.legend,text='● '+title,foreground=color) for _,title,color in KINDS]
         notes_frame=ttk.Frame(frame);notes_frame.pack(fill='both',expand=True)
-        self.notes=tk.Text(notes_frame,bg='#09101b',fg='#edf2ff',relief='flat',wrap='word',font=('맑은 고딕',10),padx=14,pady=14,spacing2=3,state='disabled',height=6)
+        self.notes=tk.Text(notes_frame,bg='#09101b',fg='#edf2ff',relief='flat',wrap='word',font=('맑은 고딕',10),padx=14,pady=14,spacing2=3,bd=0,highlightthickness=0,state='disabled',height=6)
         self.scroll=RoundScrollbar(notes_frame,command=self.notes.yview,bg='#09101b');self.scroll.pack(side='right',fill='y');self.notes.configure(yscrollcommand=self.scroll.set)
         self.notes.pack(side='left',fill='both',expand=True)
         for kind,_,color in KINDS:
             self.notes.tag_configure(kind,foreground=color,spacing1=4,spacing3=8)
             self.notes.tag_configure(kind+'_heading',foreground=color,font=('맑은 고딕',12,'bold'),spacing1=12,spacing3=6)
-        self.progress=ttk.Progressbar(self.footer,mode='determinate',maximum=100);self.progress.pack(fill='x',pady=(14,4))
+        self.progress=ttk.Progressbar(self.footer,mode='determinate',maximum=100);self.progress.pack(fill='x',pady=(10,2))
         self.status=tk.StringVar(value='업데이트 확인 중…')
         self.status_label=ttk.Label(self.footer,textvariable=self.status,wraplength=600);self.status_label.pack(fill='x',pady=(3,6))
-        self.hint_label=ttk.Label(self.footer,text='이 버전의 변경 사항만 표시합니다. 업데이트 시 매크로는 중지되고 설정은 유지됩니다.',style='Muted.TLabel',wraplength=600);self.hint_label.pack(fill='x')
+        self.hint_label=ttk.Label(self.footer,text='설정 유지 · 매크로 중지',style='Muted.TLabel',wraplength=600);self.hint_label.pack(fill='x')
         self.actions=ttk.Frame(self.footer);self.actions.pack(fill='x',pady=(10,0))
         row=self.actions
         self.primary=ttk.Button(row,text='업데이트',style='Start.TButton',state='disabled',command=self.begin)
@@ -89,7 +89,7 @@ class UpdateNotice:
                                          (self.action_buttons,self.actions,2,8)):
             positions=flow_rows([button.winfo_reqwidth() for button in group],width,gap,columns)
             for widget,(row,column) in zip(group,positions):
-                widget.grid(row=row,column=column,sticky='ew',padx=(0,gap),pady=(0,6))
+                widget.grid(row=row,column=column,sticky='ew',padx=(0,gap),pady=(0,4))
                 if group is self.action_buttons:parent.columnconfigure(column,weight=1)
         if self._layout_job is None:
             self._layout_job=self.dialog.after_idle(self.keep_text_visible)
@@ -135,7 +135,7 @@ class UpdateNotice:
         self.notes.configure(state='disabled')
         self.phase='idle';self.primary.configure(text='업데이트',state='normal' if newer else 'disabled',command=self.begin)
         self.file_button.configure(state='normal')
-        self.status.set('업데이트를 누르면 다운로드·설치 후 새 버전으로 다시 실행합니다.' if newer else '표시된 내용은 현재 최신 버전에 적용된 변경 사항입니다.')
+        self.status.set('업데이트 후 앱을 다시 실행합니다.' if newer else '현재 버전의 변경 사항입니다.')
         if release.get('installed_notice'):
             self.dialog.title('업데이트 소식')
             self.heading.configure(text='업데이트 소식')
