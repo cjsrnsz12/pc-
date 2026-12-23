@@ -45,15 +45,19 @@ def exercise_update_dialogs(app,report_path):
     def settle_layout(notice):
         # Native Windows resize notifications arrive after geometry() returns.
         # Wait for the frame to adopt the client width before measuring text.
+        from tkinter import font
         end=time.monotonic()+3
         while time.monotonic()<end:
             root.update()
             if (notice.frame.winfo_width()==notice.dialog.winfo_width()
+                    and notice.frame.winfo_height()==notice.dialog.winfo_height()
+                    and notice.dialog.winfo_height()>=notice.dialog.minsize()[1]
                     and notice.header.winfo_width()==notice.dialog.winfo_width()-48
+                    and notice.notes.winfo_height()>=font.Font(notice.notes,font=notice.notes.cget('font')).metrics('linespace')*2
                     and notice._layout_job is None and notice._reflow_job is None):
                 return
             time.sleep(.01)
-        raise AssertionError(('Update dialog did not settle after resizing',notice.dialog.geometry(),notice.dialog.state(),notice.dialog.winfo_ismapped(),notice.frame.winfo_width(),notice.frame.winfo_reqwidth(),notice.header.winfo_width(),notice.header.winfo_reqwidth(),notice._layout_job,notice._reflow_job))
+        raise AssertionError(('Update dialog did not settle after resizing',notice.dialog.geometry(),notice.dialog.state(),notice.dialog.winfo_ismapped(),notice.frame.winfo_width(),notice.frame.winfo_reqwidth(),notice.header.winfo_width(),notice.header.winfo_reqwidth(),notice._layout_job,notice._reflow_job,notice.dialog.winfo_height(),notice.dialog.minsize(),notice.frame.winfo_height(),notice.header.winfo_height(),notice.header.winfo_reqheight(),notice.footer.winfo_height(),notice.footer.winfo_reqheight(),notice.notes.winfo_height(),font.Font(notice.notes,font=notice.notes.cget('font')).metrics('linespace')))
     called=[];closed=[];old_close=app.close;app.close=lambda:closed.append(True)
     def download(r,p,report,cancel):Path(p).write_bytes(b'MZ-test');report(7,7);called.append('download');return p
     def prepare(p,*args):f=Path(p).parent/'test-plan.json';f.write_text('{}');called.append('prepare');return f
