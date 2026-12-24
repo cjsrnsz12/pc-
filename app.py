@@ -56,6 +56,8 @@ from ui_controls import SmoothCheckbutton, smooth_buttons,RoundScrollbar
 from ui_theme import LauncherHeader, app_icon
 from choice_control import SmoothChoice, DIFFICULTY_COLORS, PLAY_MODES, CONTENT_TYPES, SEASON3_ABYSS, SEASON3_NOTICE, normalize_play_mode
 from update_prompt import UpdatePrompt
+from error_reports import ReportStore
+from errors_ui import ErrorViews
 
 BASE = Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent))
 DATA = Path(os.getenv('LOCALAPPDATA', str(Path.home()))) / 'AbyssHelper'
@@ -119,6 +121,8 @@ class App:
         root.iconphoto(True,self._window_icon)
         root.protocol('WM_DELETE_WINDOW',self.close)
         root.report_callback_exception = self.callback_error
+        self.error_store = ReportStore(DATA)
+        self.error_ui = ErrorViews(self, self.error_store)
         self.style()
         self.build()
         self.refresh()
@@ -252,6 +256,7 @@ class App:
         self.update_text=tk.StringVar(value=APP_NAME+' v'+VERSION)
         ttk.Label(bottom,textvariable=self.update_text,style='Muted.TLabel').pack(side='left')
         self.update_button=ttk.Button(bottom,text='업데이트 소식',command=self.open_update_notice);self.update_button.pack(side='right')
+        ttk.Button(bottom,text='오류 보관함',command=self.error_ui.open_archive).pack(side='right',padx=(0,8))
         ttk.Button(bottom,text='권한 확인',command=self.check_permissions).pack(side='right',padx=(0,8))
         self._active_content='어비스'
         self._content_values={SEASON3_ABYSS:(self.settings.get('season3_dungeon','해저에 버려진 신전'),self.settings.get('season3_difficulty','어려움')),'어비스':(self.dungeon.get(),self.difficulty.get()),'레이드':('카브락',self.settings.get('raid_difficulty','입문')),'심층':('현재 화면의 구역','매우 어려움')}
@@ -262,7 +267,8 @@ class App:
         smooth_buttons(self.root)
 
     def first_launch(self):
-        self.show_installed_changes()
+        self.error_ui.offer_pending()
+        if not self.error_store.pending():self.show_installed_changes()
 
     def maintain_logs(self):
         if self.closing:return
@@ -279,11 +285,22 @@ class App:
         except OSError as error:messagebox.showerror('로그 파일 저장 실패',str(error),parent=self.root)
 
     def save_problem(self,frame,metadata):
+        self.events.put(('report_problem',metadata.get('reason','화면 인식 또는 클릭 결과 확인 지연')))
         save_failure(DATA/'diagnostics',frame,metadata)
         LOG.info('오류 화면·진단 정보 저장 완료.')
         _handler.flush();saved=create_bundle(DATA)
         LOG.info('진단 묶음 저장: %s',saved)
         return saved
+
+    def remember_error(self,reason):
+        try:
+            _handler.flush()
+            with (DATA/LOG_FILENAME).open('rb') as stream:
+                stream.seek(0,2);stream.seek(max(0,stream.tell()-32000))
+                logs=stream.read().decode('utf-8',errors='replace')
+            self.error_store.record(reason,logs,VERSION,self.content.get())
+        except OSError as error:LOG.warning('오류 전송 기록 저장 실패: %s',error)
+        self.root.after(250,self.error_ui.offer_pending)
 
     def scroll_page(self,event):
         if not isinstance(event.widget,tk.Misc):return
@@ -536,6 +553,7 @@ class App:
 
     def start(self):
         if self.running or self.sizing_busy or self.installing or self.closing:return
+        if self.error_ui.prompt and self.error_ui.prompt.winfo_exists():return
         try:
             self.refresh()
             hwnd=self.selected()
@@ -876,10 +894,13 @@ class App:
             elif kind=='status':self.status.set(value[0]);self.detail.set(value[1])
             elif kind=='completed':
                 self.completed_count.set(f'완료 {value}판')
+            elif kind=='report_problem':
+                self.stop();self.remember_error(value)
             elif kind=='error':
-                error,hwnd=value;self.log(str(error));self.show_operation_error('게임 조작',error,hwnd)
+                error,hwnd=value;self.log(str(error));self.remember_error(str(error));self.show_operation_error('게임 조작',error,hwnd)
             elif kind=='stopped':
                 self.running=False;self.lock_controls(False)
+                self.root.after(250,self.error_ui.offer_pending)
                 if self.status.get()!='확인 필요':self.status.set('중지됨')
                 pending=self.pending_update;self.pending_update=None
                 if pending:self.events.put(('deferred_update',pending))
@@ -934,6 +955,7 @@ class App:
             traceback.print_exception(typ,value,tb)
             if sys.stderr:sys.stderr.flush()
             os._exit(1)
+        self.remember_error(str(value))
         messagebox.showerror('오류','작업을 중지했습니다. 기록 폴더의 로그 파일.log를 확인하세요.\n'+str(value),parent=self.root)
 
     def close(self):
@@ -974,7 +996,10 @@ if __name__=='__main__':
         style_report=exercise_style_controls(app,sys.argv[sys.argv.index('--report')+1])
         from ui_dialog_test import exercise_update_dialogs
         dialog_report=exercise_update_dialogs(app,sys.argv[sys.argv.index('--report')+1])
+        from ui_errors_test import exercise_errors
+        errors_report=exercise_errors(root)
         report={'ok':True,'version':VERSION,'templates':len(detector.data),'ui':'created','platform':sys.platform,'update_ui':update_ui_report,'style_ui':style_report,'dialog_ui':dialog_report}
+        report['errors_ui']=errors_report
         out=Path(sys.argv[sys.argv.index('--report')+1])
         out.write_text(json.dumps(report),encoding='utf-8')
         app.closing=True;root.destroy()

@@ -23,6 +23,7 @@ def start_case(tmp_path,monkeypatch):
         collect_settings=lambda:{'content':'레이드','dungeon':'카브락','difficulty':'입문'},
         lock_controls=lambda running:calls.append(('lock',running)),log=lambda message:calls.append(('log',message)),
         run=lambda *args:None)
+    case.error_ui=SimpleNamespace(prompt=None,offer_pending=lambda:None)
     class Worker:
         def __init__(self,**kwargs):self.kwargs=kwargs
         def start(self):calls.append('worker_started')
@@ -92,8 +93,19 @@ def test_game_start_requires_no_player_registration(start_case):
     assert case.running and 'worker_started' in calls
 
 
-def test_first_launch_opens_only_update_notes():
+def test_first_launch_without_pending_error_opens_update_notes():
     import app
     called=[]
-    app.App.first_launch(SimpleNamespace(show_installed_changes=lambda:called.append('notes')))
-    assert called==['notes']
+    app.App.first_launch(SimpleNamespace(show_installed_changes=lambda:called.append('notes'),
+        error_ui=SimpleNamespace(offer_pending=lambda:called.append('pending_check')),
+        error_store=SimpleNamespace(pending=lambda:None)))
+    assert called==['pending_check','notes']
+
+
+def test_pending_error_is_offered_before_update_notes():
+    import app
+    called=[]
+    app.App.first_launch(SimpleNamespace(show_installed_changes=lambda:called.append('notes'),
+        error_ui=SimpleNamespace(offer_pending=lambda:called.append('error')),
+        error_store=SimpleNamespace(pending=lambda:{'id':'pending'})))
+    assert called==['error']
