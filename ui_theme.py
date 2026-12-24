@@ -32,7 +32,8 @@ class LauncherHeader(tk.Canvas):
         self._width=max(400,event.width);self._resize_job=self.after(50,self.paint)
 
     def paint(self):
-        self._resize_job=None;self._last_offset=0.;self.delete('all');w=self._width;h=116
+        self._resize_job=None;self._last_offset=0.;self.delete('all');w=self._width;h=152 if self._christmas else 116
+        self.configure(height=h)
         image=Image.new('RGB',(w,h));d=ImageDraw.Draw(image)
         for x in range(w):
             t=x/max(1,w-1)
@@ -54,11 +55,39 @@ class LauncherHeader(tk.Canvas):
             self.create_polygon(w-112,24,w-87,2,w-61,25,fill='#d94d58',outline='#f1c6b0',tags='orb')
             self.create_line(w-112,24,w-60,25,fill='#fff4e7',width=6,tags='orb')
             self.create_oval(w-92,1,w-83,10,fill='#fff4e7',outline='',tags='orb')
+            self.ornaments(w)
         self._stars=[]
         for i in range(12 if self._christmas else 5):
             x=(i*67+11)%w if self._christmas else w-225+i*43;y=18+(i*19)%52
             ident=self.create_oval(x,y,x+2,y+2,fill='#fff4e7' if self._christmas else '#96c6d4',outline='')
             self._stars.append((ident,x,y,i))
+
+    def ornaments(self,w):
+        # A separate lower strip keeps bows and gifts clear of the app's text.
+        tags=('holiday','garland')
+        self.create_line(8,3,w*.25,10,w*.5,3,w*.75,10,w-8,3,smooth=True,fill='#d5ad65',width=1,tags=tags)
+        for i in range(14):
+            x=14+i*(w-28)/13;y=4+(i%3)*2
+            self.create_oval(x-2,y,x+2,y+6,fill=('#ee6b75','#81c99b','#f4d786')[i%3],outline='',tags=tags)
+        self.create_rectangle(16,119,w-16,137,fill='#9c3445',outline='#d9a876',tags=('holiday','ribbon'))
+        x=w/2;y=127
+        for side in (-1,1):
+            self.create_polygon(x,y,x+side*26,y-14,x+side*37,y-2,x+side*26,y+12,fill='#cc5261',outline='#f4cf93',tags=('holiday','ribbon'))
+            self.create_polygon(x+side*2,y+2,x+side*12,y+21,x+side*19,y+16,x+side*26,y+18,x+side*15,y,fill='#bb3b51',outline='',tags=('holiday','ribbon'))
+        self.create_oval(x-6,y-7,x+6,y+7,fill='#f3ce80',outline='',tags=('holiday','ribbon'))
+        for x in (35,w-35):
+            self.create_line(x,112,x,122,fill='#e5c584',tags=('holiday','ornament'))
+            self.create_oval(x-7,121,x+7,135,fill='#e5bc71',outline='#fff0c4',tags=('holiday','ornament'))
+        x=79
+        self.create_rectangle(x-3,141,x+3,150,fill='#c4905c',outline='',tags=('holiday','tree'))
+        for y,half in ((122,9),(131,13),(140,17)):
+            self.create_polygon(x,y-13,x-half,y+5,x+half,y+5,fill='#2d8054',outline='#8fcb97',tags=('holiday','tree'))
+        self.create_text(x,109,text='★',fill='#ffe09a',font=('맑은 고딕',10),tags=('holiday','tree'))
+        for i in range(3):
+            x=w-121+i*23;y=142
+            self.create_rectangle(x,y-19,x+18,y,fill=('#dc6471','#388967','#dba85c')[i],outline='#f2d2a3',tags=('holiday','gift'))
+            self.create_line(x+9,y-19,x+9,y,fill='#fff0c5',width=2,tags=('holiday','gift'))
+            self.create_line(x,y-12,x+18,y-12,fill='#fff0c5',width=2,tags=('holiday','gift'))
 
     def animate(self):
         now=time.monotonic()

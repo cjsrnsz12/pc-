@@ -1,7 +1,7 @@
 {
-  "version": "1.1.68",
-  "title": "12월 25일 크리스마스 테마",
-  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.68",
-  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.68/AbyssHelper.exe",
-  "notes": "한국 시간 12월 25일 하루 크리스마스 헤더 · 26일 자동 복원"
+  "version": "1.1.69",
+  "title": "크리스마스 리본과 장식",
+  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.69",
+  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.69/AbyssHelper.exe",
+  "notes": "리본·전구 가랜드·트리·선물 장식 추가 · 12월 25일 한정, 26일 자동 복원"
 }
