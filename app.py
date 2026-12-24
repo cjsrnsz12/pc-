@@ -1000,6 +1000,8 @@ if __name__=='__main__':
         errors_report=exercise_errors(root)
         report={'ok':True,'version':VERSION,'templates':len(detector.data),'ui':'created','platform':sys.platform,'update_ui':update_ui_report,'style_ui':style_report,'dialog_ui':dialog_report}
         report['errors_ui']=errors_report
+        from ui_christmas_test import exercise_christmas
+        report['christmas_ui']=exercise_christmas(app)
         out=Path(sys.argv[sys.argv.index('--report')+1])
         out.write_text(json.dumps(report),encoding='utf-8')
         app.closing=True;root.destroy()

@@ -1,7 +1,7 @@
 {
-  "version": "1.1.67",
-  "title": "공개 오류 보관함과 닉네임",
-  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.67",
-  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.67/AbyssHelper.exe",
-  "notes": "공개 오류 보관함 · 첫 전송 닉네임 저장 · 보낸 사람 정보가 포함된 오류 ZIP 다운로드"
+  "version": "1.1.68",
+  "title": "12월 25일 크리스마스 테마",
+  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.68",
+  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.68/AbyssHelper.exe",
+  "notes": "한국 시간 12월 25일 하루 크리스마스 헤더 · 26일 자동 복원"
 }

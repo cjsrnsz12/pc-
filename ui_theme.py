@@ -8,6 +8,7 @@ import tkinter as tk
 from PIL import Image,ImageDraw,ImageTk
 from ui_controls import blend
 from branding import APP_NAME,TAGLINE
+from christmas import active as christmas_active
 
 
 @lru_cache(maxsize=8)
@@ -22,6 +23,7 @@ class LauncherHeader(tk.Canvas):
     def __init__(self,parent,version):
         super().__init__(parent,height=116,bg='#11182b',bd=0,highlightthickness=0)
         self.version=version;self._resize_job=None;self._tick_job=None;self._phase=time.monotonic();self._width=700
+        self._christmas=christmas_active();self._date_checked=0.
         self.bind('<Configure>',self.schedule);self.bind('<Destroy>',self.destroyed)
         self._tick_job=self.after(40,self.animate)
 
@@ -34,27 +36,36 @@ class LauncherHeader(tk.Canvas):
         image=Image.new('RGB',(w,h));d=ImageDraw.Draw(image)
         for x in range(w):
             t=x/max(1,w-1)
-            color=blend('#282342','#122c37',t)
+            color=blend('#64232f','#123e32',t) if self._christmas else blend('#282342','#122c37',t)
             d.line((x,0,x,h),fill=color)
-        d.line((0,h-2,w,h-2),fill='#5b51a5',width=2)
+        d.line((0,h-2,w,h-2),fill='#e4c47a' if self._christmas else '#5b51a5',width=2)
         for x in range(w-230,w+60,52):d.line((x,0,x-100,h),fill='#343255',width=1)
         self._background=ImageTk.PhotoImage(image,master=self)
         self.create_image(0,0,anchor='nw',image=self._background)
-        self.create_text(24,19,anchor='w',text='NYACRO  /  PLAY COMPANION',font=('맑은 고딕',8,'bold'),fill='#b4a6e4')
+        self.create_text(24,19,anchor='w',text='NYACRO  /  MERRY CHRISTMAS' if self._christmas else 'NYACRO  /  PLAY COMPANION',font=('맑은 고딕',8,'bold'),fill='#f2d798' if self._christmas else '#b4a6e4')
         self.create_text(22,53,anchor='w',text=APP_NAME,font=('맑은 고딕',28,'bold'),fill='#f3f6ff')
-        self.create_text(24,91,anchor='w',text=TAGLINE,font=('맑은 고딕',10),fill='#bdcbe1')
+        self.create_text(24,91,anchor='w',text='메리 크리스마스! 따뜻한 하루 보내세요.' if self._christmas else TAGLINE,font=('맑은 고딕',10),fill='#fff0d6' if self._christmas else '#bdcbe1')
         self.create_rectangle(w-154,78,w-20,103,fill='#1f334d',outline='#42628b')
         self.create_text(w-87,91,text='PC  •  v'+self.version,font=('맑은 고딕',9,'bold'),fill='#8ef3d4')
         self._orb_x=w-86
         self._cat=ImageTk.PhotoImage(app_icon(64),master=self)
         self.create_image(w-86,37,image=self._cat,tags='orb')
+        if self._christmas:
+            self.create_polygon(w-112,24,w-87,2,w-61,25,fill='#d94d58',outline='#f1c6b0',tags='orb')
+            self.create_line(w-112,24,w-60,25,fill='#fff4e7',width=6,tags='orb')
+            self.create_oval(w-92,1,w-83,10,fill='#fff4e7',outline='',tags='orb')
         self._stars=[]
-        for i in range(5):
-            x=w-225+i*43;y=18+(i*19)%52
-            ident=self.create_oval(x,y,x+2,y+2,fill='#96c6d4',outline='')
+        for i in range(12 if self._christmas else 5):
+            x=(i*67+11)%w if self._christmas else w-225+i*43;y=18+(i*19)%52
+            ident=self.create_oval(x,y,x+2,y+2,fill='#fff4e7' if self._christmas else '#96c6d4',outline='')
             self._stars.append((ident,x,y,i))
 
     def animate(self):
+        now=time.monotonic()
+        if now-self._date_checked>=1:
+            self._date_checked=now;season=christmas_active()
+            if season!=self._christmas:
+                self._christmas=season;self.paint()
         if self.winfo_viewable() and hasattr(self,'_stars'):
             t=time.monotonic()-self._phase
             offset=math.sin(t*.9)*2.7
@@ -64,7 +75,7 @@ class LauncherHeader(tk.Canvas):
                 self.move(item,0,offset-previous)
             self._last_offset=offset
             for ident,x,y,i in self._stars:
-                dy=math.sin(t*.7+i)*3
+                dy=((t*10+i*9)%80)-y if self._christmas else math.sin(t*.7+i)*3
                 self.coords(ident,x,y+dy,x+2,y+dy+2)
         self._tick_job=self.after(33 if self.winfo_viewable() else 250,self.animate)
 

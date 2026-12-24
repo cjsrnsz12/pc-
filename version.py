@@ -1,3 +1,3 @@
 # Windows release version used by the build and updater.
-VERSION = '1.1.67'
+VERSION = '1.1.68'
 REPOSITORY = 'cjsrnsz12/pc-'
