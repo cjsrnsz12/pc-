@@ -1,3 +1,4 @@
+from christmas import season_color
 """Dark, colored dropdown anchored to its selection control."""
 import ctypes as C
 from ctypes import wintypes as W
@@ -6,7 +7,7 @@ import tkinter as tk
 
 from windows import WindowError, monitor_rectangles
 
-DIFFICULTY_COLORS={'입문':'#a084ff','어려움':'#ffc454','매우 어려움':'#ff6547','매우 어려움2':'#ff6547'}
+DIFFICULTY_COLORS={'입문':season_color('#a084ff'),'어려움':season_color('#ffc454'),'매우 어려움':season_color('#ff6547'),'매우 어려움2':season_color('#ff6547')}
 SEASON3_ABYSS = '시즌3 어비스'
 SEASON3_NOTICE = '어비스 시즌2 · 시즌3 지원'
 CONTENT_TYPES=['어비스',SEASON3_ABYSS,'레이드','심층']
@@ -48,20 +49,20 @@ def _native_window(user32, widget):
 
 class SmoothChoice(tk.Frame):
     def __init__(self,parent,textvariable,values,colors=None,command=None,disabled_values=(),**kwargs):
-        super().__init__(parent,bg='#263550',highlightthickness=1,highlightbackground='#455577',**kwargs)
+        super().__init__(parent,bg=season_color('#263550'),highlightthickness=1,highlightbackground=season_color('#455577'),**kwargs)
         self.variable=textvariable;self.values=list(values);self.colors=colors or {};self.command=command
         self.disabled_values=frozenset(disabled_values)
         self.disabled=False;self.popup=None;self.job=None
-        self.label=tk.Label(self,textvariable=textvariable,bg='#263550',anchor='w',padx=10,pady=8,font=('맑은 고딕',10))
+        self.label=tk.Label(self,textvariable=textvariable,bg=season_color('#263550'),anchor='w',padx=10,pady=8,font=('맑은 고딕',10))
         self.label.pack(side='left',fill='both',expand=True)
-        self.arrow=tk.Label(self,text='⌄',bg='#263550',fg='#b9cbea',padx=8);self.arrow.pack(side='right',fill='y')
+        self.arrow=tk.Label(self,text='⌄',bg=season_color('#263550'),fg=season_color('#b9cbea'),padx=8);self.arrow.pack(side='right',fill='y')
         for w in (self,self.label,self.arrow):w.bind('<Button-1>',self.open)
         self.configure(takefocus=True);self.bind('<Return>',self.open);self.bind('<space>',self.open)
         self.trace=self.variable.trace_add('write',self.repaint)
         self.bind('<Destroy>',self.cleanup,add='+');self.repaint()
 
     def repaint(self,*_):
-        self.label.configure(fg='#728098' if self.disabled else self.colors.get(self.variable.get(),'#edf2ff'))
+        self.label.configure(fg=season_color('#728098') if self.disabled else self.colors.get(self.variable.get(),season_color('#edf2ff')))
 
     def configure(self,cnf=None,**kwargs):
         state=kwargs.pop('state',None)
@@ -83,18 +84,18 @@ class SmoothChoice(tk.Frame):
         if self.popup is not None:self.dismiss();return
         self.update_idletasks()
         popup=self.popup=tk.Toplevel(self);popup.withdraw();popup.overrideredirect(True)
-        popup.configure(bg='#455577');popup.transient(self.winfo_toplevel())
-        panel=tk.Frame(popup,bg='#111c30',padx=1,pady=1);panel.pack(fill='both',expand=True,padx=1,pady=1)
+        popup.configure(bg=season_color('#455577'));popup.transient(self.winfo_toplevel())
+        panel=tk.Frame(popup,bg=season_color('#111c30'),padx=1,pady=1);panel.pack(fill='both',expand=True,padx=1,pady=1)
         for value in self.values:
             unavailable=value in self.disabled_values
             prefix='✓  ' if value==self.variable.get() else '    '
-            label=tk.Label(panel,text=prefix+value,anchor='w',bg='#111c30',
-                           fg='#8291aa' if unavailable else self.colors.get(value,'#edf2ff'),
+            label=tk.Label(panel,text=prefix+value,anchor='w',bg=season_color('#111c30'),
+                           fg=season_color('#8291aa') if unavailable else self.colors.get(value,season_color('#edf2ff')),
                            padx=10,pady=10,font=('맑은 고딕',10))
             label.pack(fill='x')
             if not unavailable:
-                label.bind('<Enter>',lambda e:e.widget.configure(bg='#293c58'))
-                label.bind('<Leave>',lambda e:e.widget.configure(bg='#111c30'))
+                label.bind('<Enter>',lambda e:e.widget.configure(bg=season_color('#293c58')))
+                label.bind('<Leave>',lambda e:e.widget.configure(bg=season_color('#111c30')))
                 label.bind('<Button-1>',lambda e,v=value:self.choose(v))
         popup.update_idletasks()
         width=max(self.winfo_width(),panel.winfo_reqwidth()+2)

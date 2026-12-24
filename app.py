@@ -59,6 +59,7 @@ from update_prompt import UpdatePrompt
 from error_reports import ReportStore
 from errors_ui import ErrorViews
 from christmas_music import MusicPanel
+from christmas_surface import ChristmasSurface
 
 BASE = Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent))
 DATA = Path(os.getenv('LOCALAPPDATA', str(Path.home()))) / 'AbyssHelper'
@@ -126,6 +127,7 @@ class App:
         self.error_ui = ErrorViews(self, self.error_store)
         self.style()
         self.build()
+        self.christmas_surface=ChristmasSurface(self)
         self.refresh()
         self.log('v'+VERSION+' / 앱 관리자 권한: '+str(process_elevated()))
         self.log('게임 창 자동 맞추기 또는 시작을 누르면 필요한 권한을 확인합니다. 권한 확인 버튼으로도 볼 수 있습니다.')
@@ -963,6 +965,7 @@ class App:
     def close(self):
         self.closing=True;self.stop_event.set()
         self.music_panel.close()
+        self.christmas_surface.close()
         for cancel in self.download_cancels:cancel.set()
         self.root.after(100,self.wait_close)
 
@@ -1007,8 +1010,10 @@ if __name__=='__main__':
         report['christmas_ui']=exercise_christmas(app)
         from ui_christmas_music_test import exercise_christmas_music
         report['christmas_music']=exercise_christmas_music(app,BASE)
+        from ui_christmas_surface_test import exercise_christmas_surface
+        report['christmas_surface']=exercise_christmas_surface(app)
         out=Path(sys.argv[sys.argv.index('--report')+1])
         out.write_text(json.dumps(report),encoding='utf-8')
-        app.closing=True;app.music_panel.close();root.destroy()
+        app.closing=True;app.music_panel.close();app.christmas_surface.close();root.destroy()
     else:
         main()

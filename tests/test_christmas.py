@@ -13,3 +13,15 @@ from christmas import active
 ])
 def test_korean_one_day_boundaries(moment,expected):
     assert active(datetime.fromisoformat(moment)) is expected
+
+
+def test_whole_theme_colors_restore_without_losing_semantic_colors():
+    from christmas import COLORS,season_color
+    assert len(COLORS)==len(set(COLORS.values()))
+    assert not set(COLORS)&set(COLORS.values())
+    for original,holiday in COLORS.items():
+        assert season_color(original,True)==holiday
+        assert season_color(holiday,True)==holiday
+        assert season_color(holiday,False)==original
+    assert season_color('#ff6547',True)=='#ff6547'
+    assert season_color('SystemButtonFace',False)=='SystemButtonFace'

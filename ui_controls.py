@@ -1,3 +1,4 @@
+from christmas import season_color
 """Dark controls with a drawn check mark and short, event-driven transitions."""
 import itertools
 import time
@@ -5,7 +6,7 @@ import tkinter as tk
 from tkinter import ttk
 from PIL import Image,ImageDraw,ImageTk
 
-BG='#0c1220';TEXT='#edf2ff';ACCENT='#51dfb0'
+BG=season_color('#0c1220');TEXT=season_color('#edf2ff');ACCENT=season_color('#51dfb0')
 _IDS=itertools.count()
 
 
@@ -51,7 +52,7 @@ class SmoothCheckbutton(tk.Frame):
             widget.bind('<Enter>',self._enter,add='+');widget.bind('<Leave>',self._leave,add='+')
             widget.bind('<Button-1>',self._click,add='+')
         self.bind('<space>',self._key,add='+');self.bind('<Return>',self._key,add='+')
-        self.bind('<FocusIn>',lambda _:self.configure(highlightbackground='#426d8b'),add='+')
+        self.bind('<FocusIn>',lambda _:self.configure(highlightbackground=season_color('#426d8b')),add='+')
         self.bind('<FocusOut>',lambda _:self.configure(highlightbackground=BG),add='+')
         self._trace=variable.trace_add('write',lambda *_:self._animate(self._hover_target,float(bool(variable.get()))))
         self.bind('<Destroy>',self._destroy,add='+');self._draw()
@@ -82,7 +83,7 @@ class SmoothCheckbutton(tk.Frame):
         state=kwargs.pop('state',None)
         if state is not None:
             self.disabled=state=='disabled'
-            self.label.configure(fg='#8190aa' if self.disabled else TEXT)
+            self.label.configure(fg=season_color('#8190aa') if self.disabled else TEXT)
             self.configure(cursor='' if self.disabled else 'hand2',takefocus=not self.disabled)
             self._animate(0. if self.disabled else self._hover_target,float(bool(self.variable.get())))
         return super().configure(cnf,**kwargs)
@@ -102,11 +103,11 @@ class SmoothCheckbutton(tk.Frame):
 
     def _draw(self):
         factor=4;s=self.size
-        image=Image.new('RGB',(s*factor,s*factor),BG);draw=ImageDraw.Draw(image)
+        image=Image.new('RGB',(s*factor,s*factor),season_color(BG));draw=ImageDraw.Draw(image)
         width=s*(.63+.035*self.hover);left=(s-width)/2;right=left+width
-        accent='#53657c' if self.disabled else ACCENT
-        fill=blend('#162136',accent,self.selected*.86)
-        edge=blend('#62718d',accent,max(self.selected,self.hover*.75))
+        accent=season_color('#53657c') if self.disabled else season_color(ACCENT)
+        fill=blend(season_color('#162136'),accent,self.selected*.86)
+        edge=blend(season_color('#62718d'),accent,max(self.selected,self.hover*.75))
         # The toggle uses the same cat-head outline as action buttons.
         ear_top=left-s*.08;body_top=left+s*.12
         for ear in ([(left,body_top+s*.12),(left+s*.02,ear_top),(left+s*.24,body_top)],
@@ -125,7 +126,7 @@ class SmoothCheckbutton(tk.Frame):
                 path.append((a[0]+(b[0]-a[0])*amount,a[1]+(b[1]-a[1])*amount));remaining-=length
                 if remaining<=0:break
             coords=[(round(x*factor),round(y*factor)) for x,y in path]
-            stroke=max(2,round(2*factor*s/28));color='#b8c4d5' if self.disabled else '#072a21'
+            stroke=max(2,round(2*factor*s/28));color=season_color('#b8c4d5') if self.disabled else season_color('#072a21')
             draw.line(coords,fill=color,width=stroke,joint='curve')
             for x,y in coords:draw.ellipse((x-stroke/2,y-stroke/2,x+stroke/2,y+stroke/2),fill=color)
         self._image=ImageTk.PhotoImage(image.resize((s,s),Image.Resampling.LANCZOS),master=self.icon)
@@ -141,18 +142,18 @@ class ButtonTransition:
     def __init__(self,widget):
         self.widget=widget;self.styles=ttk.Style(widget);self.job=None;self.value=0.
         base=widget.cget('style') or 'TButton'
-        self.base=self.styles.lookup(base,'background') or '#263550'
+        self.base=self.styles.lookup(base,'background') or season_color('#263550')
         try:self.surface=widget.master.cget('background')
         except tk.TclError:
             parent_style=widget.master.cget('style') or widget.master.winfo_class()
             self.surface=self.styles.lookup(parent_style,'background') or BG
-        self.disabled=self.styles.lookup(base,'background',('disabled',)) or '#172239'
-        self.target='#7cecc8' if 'Start.' in base else '#354b6e'
+        self.disabled=self.styles.lookup(base,'background',('disabled',)) or season_color('#172239')
+        self.target=season_color('#7cecc8') if 'Start.' in base else season_color('#354b6e')
         self.style=f'Fade{next(_IDS)}.{base}'
         # Keep ttk's native command, keyboard, focus and disabled semantics.
-        self.image=ImageTk.PhotoImage(cat_button_image(self.base,'#536780'),master=widget)
-        self.disabled_image=ImageTk.PhotoImage(cat_button_image(self.disabled,'#34425a'),master=widget)
-        self.focus_image=ImageTk.PhotoImage(cat_button_image(self.base,'#b7a5ff'),master=widget)
+        self.image=ImageTk.PhotoImage(cat_button_image(self.base,season_color('#536780')),master=widget)
+        self.disabled_image=ImageTk.PhotoImage(cat_button_image(self.disabled,season_color('#34425a')),master=widget)
+        self.focus_image=ImageTk.PhotoImage(cat_button_image(self.base,season_color('#b7a5ff')),master=widget)
         element=f'Cat{next(_IDS)}.border'
         self.styles.element_create(element,'image',self.image,('disabled',self.disabled_image),('focus',self.focus_image),border=(30,15,30,12),sticky='nsew')
         self.styles.layout(self.style,[(element,{'sticky':'nsew','children':[('Button.padding',{'sticky':'nsew','children':[('Button.label',{'sticky':'nsew'})]})]})])
@@ -163,12 +164,14 @@ class ButtonTransition:
         widget.bind('<Destroy>',self.destroy,add='+');self.paint()
 
     def paint(self):
-        color=blend(self.base,self.target,self.value)
-        self.image.paste(cat_button_image(color,blend('#536780','#9cebd7',self.value)))
-        self.focus_image.paste(cat_button_image(color,'#b7a5ff'))
-        self.styles.configure(self.style,background=self.surface,bordercolor=self.surface,lightcolor=self.surface,darkcolor=self.surface)
-        self.styles.map(self.style,background=[('disabled',self.surface),('!disabled',self.surface)],
-                        bordercolor=[('disabled',self.disabled),('!disabled',color)],lightcolor=[('!disabled',color)],darkcolor=[('!disabled',color)])
+        color=blend(season_color(self.base),season_color(self.target),self.value)
+        surface=season_color(self.surface);disabled=season_color(self.disabled)
+        self.disabled_image.paste(cat_button_image(disabled,season_color("#34425a")))
+        self.image.paste(cat_button_image(color,blend(season_color('#536780'),season_color('#9cebd7'),self.value)))
+        self.focus_image.paste(cat_button_image(color,season_color('#b7a5ff')))
+        self.styles.configure(self.style,background=surface,bordercolor=surface,lightcolor=surface,darkcolor=surface)
+        self.styles.map(self.style,background=[('disabled',surface),('!disabled',surface)],
+                        bordercolor=[('disabled',disabled),('!disabled',color)],lightcolor=[('!disabled',color)],darkcolor=[('!disabled',color)])
 
     def animate(self,target):
         if self.job is not None:self.widget.after_cancel(self.job);self.job=None
@@ -196,8 +199,8 @@ class RoundScrollbar(tk.Canvas):
         super().__init__(parent,width=width,bg=bg,bd=0,highlightthickness=0,takefocus=False)
         self.command=command;self.first=0.;self.last=1.;self.hover=0.;self.dragging=False;self._job=None
         self.thumb_start=6.;self.thumb_size=32.;self._drag_offset=0.
-        self._track=self.create_line(7,6,7,38,fill='#19283f',width=3,capstyle='round')
-        self._thumb=self.create_line(7,6,7,38,fill='#57758e',width=6,capstyle='round')
+        self._track=self.create_line(7,6,7,38,fill=season_color('#19283f'),width=3,capstyle='round')
+        self._thumb=self.create_line(7,6,7,38,fill=season_color('#57758e'),width=6,capstyle='round')
         self.bind('<Configure>',lambda _:self.draw())
         self.bind('<Enter>',lambda _:self.animate(1.));self.bind('<Leave>',lambda _:self.animate(0.))
         self.bind('<Button-1>',self.press);self.bind('<B1-Motion>',self.drag);self.bind('<ButtonRelease-1>',self.release)
@@ -215,8 +218,8 @@ class RoundScrollbar(tk.Canvas):
         self.coords(self._track,x,6,x,h-6)
         radius=3
         self.coords(self._thumb,x,self.thumb_start+radius,x,self.thumb_start+self.thumb_size-radius)
-        color=blend('#57758e','#76e5d0',self.hover)
-        self.itemconfigure(self._thumb,state='hidden' if fraction>=.999 else 'normal',fill='#b29bf4' if self.dragging else color)
+        color=blend(season_color('#57758e'),season_color('#76e5d0'),self.hover)
+        self.itemconfigure(self._thumb,state='hidden' if fraction>=.999 else 'normal',fill=season_color('#b29bf4') if self.dragging else color)
 
     def animate(self,target):
         if self.dragging:return
