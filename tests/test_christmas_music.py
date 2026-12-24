@@ -5,7 +5,7 @@ class Player:
     def play(self):self.calls.append('play')
     def stop(self):self.calls.append('stop')
 
-def test_only_day_foreground_enabled_and_no_duplicate_start():
+def test_only_day_open_app_enabled_and_no_duplicate_start():
     player=Player();p=MusicPolicy(player)
     for inputs in [(False,True,True),(True,False,True),(True,True,False)]:assert not p.update(*inputs)
     assert not player.calls

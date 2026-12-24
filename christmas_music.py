@@ -1,4 +1,4 @@
-"""Bundled user-provided Christmas recording, limited to the event and foreground app."""
+"""Bundled user-provided Christmas recording, limited to the event and open app."""
 import json
 import os
 import tempfile
@@ -26,8 +26,8 @@ class SilentLoop:
 class MusicPolicy:
     def __init__(self,player):
         self.player=player;self.playing=False;self.closed=False;self.failed=False;self.error=''
-    def update(self,day,foreground,enabled):
-        wanted=day and foreground and enabled and not self.closed
+    def update(self,day,app_open,enabled):
+        wanted=day and app_open and enabled and not self.closed
         if not wanted:
             self.failed=False
             if self.playing:
@@ -80,8 +80,8 @@ class MusicPanel:
             if day:self.row.pack(fill='x',after=self.header,pady=(0,8))
             else:self.row.pack_forget()
         self.button.configure(text='음악 끄기' if self.preference.enabled else '음악 켜기')
-        foreground=bool(self.root.winfo_viewable() and self.root.focus_displayof())
-        self.policy.update(day,foreground,self.preference.enabled)
+        app_open=bool(self.root.winfo_exists() and not self.app.closing)
+        self.policy.update(day,app_open,self.preference.enabled)
         self.label.configure(text=self.policy.error or '크리스마스 BGM · All I Want for Christmas Is You')
     def tick(self):
         if self.app.closing:return

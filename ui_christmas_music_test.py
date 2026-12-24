@@ -13,8 +13,11 @@ def exercise_christmas_music(app,base):
         assert panel.row.winfo_manager()=='pack'
         panel.button.invoke();assert panel.preference.enabled!=enabled
         panel.button.invoke();assert panel.preference.enabled==enabled
+        panel.preference.save(True);app.root.iconify();app.root.update();panel.refresh()
+        assert panel.policy.playing
+        app.root.deiconify();app.root.update()
         christmas_music.active=lambda:False;panel.refresh();app.root.update_idletasks()
         assert not panel.row.winfo_manager() and not panel.policy.playing
-        return {'uploaded_track_valid':True,'mute_toggle_saved':True,'expiry_hides_and_stops':True}
+        return {'uploaded_track_valid':True,'mute_toggle_saved':True,'expiry_hides_and_stops':True,'background_continues':True}
     finally:
         panel.preference.save(enabled);christmas_music.active=original;panel.refresh()
