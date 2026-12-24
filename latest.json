@@ -1,7 +1,7 @@
 {
-  "version": "1.1.71",
-  "title": "앱 전체 크리스마스 테마",
-  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.71",
-  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.71/AbyssHelper.exe",
-  "notes": "배경·카드·버튼·선택창·진행 기록까지 전체 테마 · 카드 리본 장식 · 26일 자동 복원"
+  "version": "1.1.72",
+  "title": "앱 전체 테마와 크리스마스 BGM",
+  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.72",
+  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.72/AbyssHelper.exe",
+  "notes": "사용자 첨부 음원 BGM 교체 · 전체 크리스마스 테마 · 26일 자동 복원"
 }

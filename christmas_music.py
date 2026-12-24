@@ -1,4 +1,4 @@
-"""Quiet bundled Sound instrumental, limited to the event and foreground app."""
+"""Bundled user-provided Christmas recording, limited to the event and foreground app."""
 import json
 import os
 import tempfile
@@ -63,8 +63,10 @@ class MusicPanel:
     def __init__(self,app,parent,header,asset,preference,allow_audio=True):
         self.app=app;self.root=app.root;self.header=header;self.preference=MusicPreference(preference)
         self.policy=MusicPolicy(WinLoop(asset) if allow_audio else SilentLoop())
-        self.row=ttk.Frame(parent);self.label=ttk.Label(self.row,text='잔잔한 크리스마스 BGM',style='Muted.TLabel');self.label.pack(side='left')
+        self.row=ttk.Frame(parent);self.label=ttk.Label(self.row,text='크리스마스 BGM · All I Want for Christmas Is You',style='Muted.TLabel',wraplength=450);self.label.pack(side='left')
         self.button=ttk.Button(self.row,command=self.toggle);self.button.pack(side='right')
+        self.label.pack_forget();self.label.pack(side='left',fill='x',expand=True)
+        self.row.bind('<Configure>',lambda e:self.label.configure(wraplength=max(180,e.width-self.button.winfo_reqwidth()-12)))
         self.shown=None;self.job=None;smooth_buttons(self.row);self.tick()
     def toggle(self):
         try:self.preference.save(not self.preference.enabled)
@@ -80,7 +82,7 @@ class MusicPanel:
         self.button.configure(text='음악 끄기' if self.preference.enabled else '음악 켜기')
         foreground=bool(self.root.winfo_viewable() and self.root.focus_displayof())
         self.policy.update(day,foreground,self.preference.enabled)
-        self.label.configure(text=self.policy.error or '잔잔한 크리스마스 BGM')
+        self.label.configure(text=self.policy.error or '크리스마스 BGM · All I Want for Christmas Is You')
     def tick(self):
         if self.app.closing:return
         self.refresh();self.job=self.root.after(500,self.tick)
