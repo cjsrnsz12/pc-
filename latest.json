@@ -1,7 +1,7 @@
 {
-  "version": "1.1.73",
-  "title": "전체 크리스마스 테마와 BGM 유지",
-  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.73",
-  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.73/AbyssHelper.exe",
-  "notes": "다른 창·게임 활성화 중 BGM 유지 · 전체 크리스마스 테마 · 26일 자동 정지"
+  "version": "1.1.74",
+  "title": "크리스마스 테마 12월31일까지 연장",
+  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.74",
+  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.74/AbyssHelper.exe",
+  "notes": "테마·BGM을12월31일까지 유지 · 1월1일 자동 복원·정지"
 }
