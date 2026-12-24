@@ -1,7 +1,7 @@
 {
-  "version": "1.1.69",
-  "title": "크리스마스 리본과 장식",
-  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.69",
-  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.69/AbyssHelper.exe",
-  "notes": "리본·전구 가랜드·트리·선물 장식 추가 · 12월 25일 한정, 26일 자동 복원"
+  "version": "1.1.70",
+  "title": "잔잔한 크리스마스 BGM",
+  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.70",
+  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.70/AbyssHelper.exe",
+  "notes": "12월 25일 앱 화면에서 잔잔한 BGM · 음악 켜기·끄기 저장 · 26일 자동 정지"
 }

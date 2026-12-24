@@ -58,6 +58,7 @@ from choice_control import SmoothChoice, DIFFICULTY_COLORS, PLAY_MODES, CONTENT_
 from update_prompt import UpdatePrompt
 from error_reports import ReportStore
 from errors_ui import ErrorViews
+from christmas_music import MusicPanel
 
 BASE = Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent))
 DATA = Path(os.getenv('LOCALAPPDATA', str(Path.home()))) / 'AbyssHelper'
@@ -185,6 +186,7 @@ class App:
         self.page_canvas.bind('<Configure>',lambda e:self.page_canvas.itemconfigure(window,width=e.width))
         self.root.bind('<MouseWheel>',self.scroll_page,add='+')
         self.header=LauncherHeader(page,VERSION);self.header.pack(fill='x',pady=(0,8))
+        self.music_panel=MusicPanel(self,page,self.header,BASE/'audio/christmas_bgm.wav',DATA/'christmas-audio.json',allow_audio='--smoke-test' not in sys.argv)
         ttk.Label(page,text=SEASON3_NOTICE,style='Muted.Card.TLabel').pack(anchor='w',pady=(0,10))
         card=ttk.Frame(page,style='Card.TFrame',padding=14);card.pack(fill='x')
         ttk.Label(card,text='●  LIVE STATUS  /  현재 상태',style='Muted.Card.TLabel').pack(anchor='w')
@@ -960,6 +962,7 @@ class App:
 
     def close(self):
         self.closing=True;self.stop_event.set()
+        self.music_panel.close()
         for cancel in self.download_cancels:cancel.set()
         self.root.after(100,self.wait_close)
 
@@ -1002,8 +1005,10 @@ if __name__=='__main__':
         report['errors_ui']=errors_report
         from ui_christmas_test import exercise_christmas
         report['christmas_ui']=exercise_christmas(app)
+        from ui_christmas_music_test import exercise_christmas_music
+        report['christmas_music']=exercise_christmas_music(app,BASE)
         out=Path(sys.argv[sys.argv.index('--report')+1])
         out.write_text(json.dumps(report),encoding='utf-8')
-        app.closing=True;root.destroy()
+        app.closing=True;app.music_panel.close();root.destroy()
     else:
         main()
