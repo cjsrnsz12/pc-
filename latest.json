@@ -1,7 +1,7 @@
 {
-  "version": "1.1.66",
-  "title": "모바일·PC 공통 고양이 아이콘",
-  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.66",
-  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.66/AbyssHelper.exe",
-  "notes": "검붉은 배경과 밝은 고양이 문양 · 모바일·PC 공통 아이콘 적용"
+  "version": "1.1.67",
+  "title": "공개 오류 보관함과 닉네임",
+  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.67",
+  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.67/AbyssHelper.exe",
+  "notes": "공개 오류 보관함 · 첫 전송 닉네임 저장 · 보낸 사람 정보가 포함된 오류 ZIP 다운로드"
 }

@@ -29,6 +29,7 @@ def case(monkeypatch,tmp_path):
     a.events=queue.Queue();a.previous_keys=(False,False)
     a.root=SimpleNamespace(after=lambda *args:None)
     a.win=SimpleNamespace(keys=lambda:(False,False))
+    a.error_ui=SimpleNamespace(offer_pending=lambda:None)
     a.lock_controls=lambda *args:None
     a.log=lambda *args:None
     made=[]
