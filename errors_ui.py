@@ -5,6 +5,9 @@ import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 from error_reports import ErrorAPI, PUBLIC_NOTICE, download_name, export_report
 from ui_controls import smooth_buttons
+from report_evidence import image_bytes
+from PIL import Image, ImageTk
+import io
 
 
 class ErrorViews:
@@ -55,9 +58,17 @@ class ErrorViews:
         name = tk.StringVar(value=self.store.name())
         entry = ttk.Entry(row, textvariable=name); entry.pack(side='left', fill='x', expand=True, padx=10)
         ttk.Label(body, text='처음 한 번 입력하면 이 기기에 저장됩니다.', style='Muted.TLabel').pack(anchor='w', pady=4)
-        self.preview(body, f'오류: {report["stop_reason"]}\n버전: {report["app_version"]}\n발생: {report["occurred_at"]}\n\n{report["logs"]}')
+        photo = tk.BooleanVar(value=bool(report.get('screenshot')))
+        if report.get('screenshot'):
+            dialog.geometry('680x680')
+            thumbnail = Image.open(io.BytesIO(image_bytes(report['screenshot']))); thumbnail.thumbnail((210, 160))
+            dialog.error_photo = ImageTk.PhotoImage(thumbnail)
+            ttk.Label(body, image=dialog.error_photo).pack(anchor='w')
+            ttk.Checkbutton(body, text='화면 사진도 포함해 공개 전송', variable=photo).pack(anchor='w')
+        else:
+            ttk.Label(body, text='이 기록에는 화면 사진이 없습니다.', style='Muted.TLabel').pack(anchor='w')
         status = tk.StringVar(); ttk.Label(body, textvariable=status, wraplength=590).pack(fill='x')
-        buttons = ttk.Frame(body); buttons.pack(fill='x', pady=(8, 0))
+        buttons = ttk.Frame(body); buttons.pack(side='bottom', fill='x', pady=(8, 0))
         sending = [False]
         def cancel():
             if sending[0]: return
@@ -70,6 +81,7 @@ class ErrorViews:
             try: saved_name = self.store.save_name(name.get())
             except (ValueError, OSError) as error:
                 status.set(str(error)); return
+            include_photo = photo.get()
             sending[0] = True; submit.configure(state='disabled'); dismiss.configure(state='disabled'); entry.configure(state='disabled')
             status.set('오류 정보를 보내는 중…')
             def finished(value, error):
@@ -81,9 +93,10 @@ class ErrorViews:
                     # Same UUID makes a later manual retry idempotent.
                     status.set('전송 완료. 기기 저장에 실패했습니다.'); dismiss.configure(state='normal'); return
                 dialog.destroy(); self.app.root.after(200, self.offer_pending)
-            self.async_work(dialog, lambda: self.api.submit(report, saved_name, consent=True), finished)
+            self.async_work(dialog, lambda: self.api.submit(report, saved_name, consent=True, **({'include_screenshot':include_photo} if report.get('screenshot') else {})), finished)
         dismiss = ttk.Button(buttons, text='취소', command=cancel); dismiss.pack(side='left')
         submit = ttk.Button(buttons, text='확인 · 공개 전송', command=send); submit.pack(side='right')
+        self.preview(body, f'오류: {report["stop_reason"]}\n버전: {report["app_version"]}\n발생: {report["occurred_at"]}\n\n{report["logs"]}')
         dialog.protocol('WM_DELETE_WINDOW', cancel); smooth_buttons(dialog)
         if not name.get(): entry.focus_set()
 
@@ -125,7 +138,7 @@ class ErrorViews:
                     destination = filedialog.asksaveasfilename(parent=dialog, title='오류 파일 다운로드', initialfile=download_name(report), defaultextension='.zip', filetypes=[('오류 파일', '*.zip')])
                     if destination:
                         try: export_report(report, destination); status.set('다운로드 완료 · 닉네임이 파일에 포함되었습니다.')
-                        except OSError: messagebox.showerror('다운로드 실패', '저장 위치를 확인해 주세요.', parent=dialog)
+                        except (OSError,ValueError): messagebox.showerror('다운로드 실패', '저장 위치를 확인해 주세요.', parent=dialog)
                 else:
                     detail = self.dialog('오류 상세')
                     pane = ttk.Frame(detail, padding=16); pane.pack(fill='both', expand=True)

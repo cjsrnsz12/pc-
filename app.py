@@ -57,6 +57,7 @@ from ui_theme import LauncherHeader, app_icon
 from choice_control import SmoothChoice, DIFFICULTY_COLORS, PLAY_MODES, CONTENT_TYPES, SEASON3_ABYSS, SEASON3_NOTICE, normalize_play_mode
 from update_prompt import UpdatePrompt
 from error_reports import ReportStore
+from report_evidence import screenshot
 from errors_ui import ErrorViews
 from christmas_music import MusicPanel
 from christmas_surface import ChristmasSurface
@@ -289,20 +290,20 @@ class App:
         except OSError as error:messagebox.showerror('로그 파일 저장 실패',str(error),parent=self.root)
 
     def save_problem(self,frame,metadata):
-        self.events.put(('report_problem',metadata.get('reason','화면 인식 또는 클릭 결과 확인 지연')))
+        self.events.put(('report_problem',(metadata.get('reason','화면 인식 또는 클릭 결과 확인 지연'),screenshot(frame))))
         save_failure(DATA/'diagnostics',frame,metadata)
         LOG.info('오류 화면·진단 정보 저장 완료.')
         _handler.flush();saved=create_bundle(DATA)
         LOG.info('진단 묶음 저장: %s',saved)
         return saved
 
-    def remember_error(self,reason):
+    def remember_error(self,reason,photo=None):
         try:
             _handler.flush()
             with (DATA/LOG_FILENAME).open('rb') as stream:
                 stream.seek(0,2);stream.seek(max(0,stream.tell()-32000))
                 logs=stream.read().decode('utf-8',errors='replace')
-            self.error_store.record(reason,logs,VERSION,self.content.get())
+            self.error_store.record(reason,logs,VERSION,self.content.get(),screenshot=photo)
         except OSError as error:LOG.warning('오류 전송 기록 저장 실패: %s',error)
         self.root.after(250,self.error_ui.offer_pending)
 
@@ -899,7 +900,7 @@ class App:
             elif kind=='completed':
                 self.completed_count.set(f'완료 {value}판')
             elif kind=='report_problem':
-                self.stop();self.remember_error(value)
+                self.stop();self.remember_error(*value)
             elif kind=='error':
                 error,hwnd=value;self.log(str(error));self.remember_error(str(error));self.show_operation_error('게임 조작',error,hwnd)
             elif kind=='stopped':

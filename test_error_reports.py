@@ -75,4 +75,4 @@ def test_filename_cannot_escape_download_folder():
 
 
 def test_bounded_server_response():
-    with pytest.raises(ValueError): ErrorAPI(lambda *a, **kw: io.BytesIO(b'x'*200001)).listing()
+    with pytest.raises(ValueError): ErrorAPI(lambda *a, **kw: io.BytesIO(b'x'*700001)).listing()

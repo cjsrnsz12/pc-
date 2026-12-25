@@ -9,10 +9,11 @@ import uuid
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
+from report_evidence import image_bytes
 
 ENDPOINT = 'https://tswtbtzprkorggdftauz.supabase.co/functions/v1/nyacro-errors'
 PUBLISHABLE_KEY = 'sb_publishable_qGUedoBNgD8uPYFFTzxycQ_Hrf67fVy'
-PUBLIC_NOTICE = '닉네임과 오류 내용·로그가 누구나 볼 수 있는 오류 보관함에 공개됩니다. 전송하시겠습니까?\n화면 사진과 설정 파일은 보내지 않습니다.'
+PUBLIC_NOTICE = '닉네임과 오류 당시 진행 로그가 공개 오류 보관함에 등록됩니다. 화면 사진 포함을 선택하면 게임 화면도 공개됩니다.\n사진의 채팅·캐릭터 이름을 확인한 뒤 전송해 주세요. 설정 파일은 보내지 않습니다.'
 
 
 def nickname(value):
@@ -63,9 +64,9 @@ class ReportStore:
         atomic_json(self.path, self.data)
         return self.data['nickname']
 
-    def record(self, reason, logs, version, content=''):
+    def record(self, reason, logs, version, content='', screenshot=None):
         report = dict(id=str(uuid.uuid4()), platform='pc', app_version=version,
-                      stop_reason=scrub(reason, 240) or '실행 중 오류', logs=scrub(logs),
+                      stop_reason=scrub(reason, 240) or '실행 중 오류', logs=scrub(logs, 32000),
                       content=scrub(content, 80), occurred_at=datetime.now(timezone.utc).isoformat())
         # Coalesce repeated callbacks for the same failure, including queued ones.
         for old in self.data['reports'][:5]:
@@ -74,6 +75,9 @@ class ReportStore:
                     age = datetime.now(timezone.utc) - datetime.fromisoformat(old['occurred_at'])
                     if age.total_seconds() < 120: return None
                 except (KeyError, ValueError): pass
+        if screenshot is not None:
+            image_bytes(screenshot)
+            report['screenshot'] = dict(screenshot)
         report['status'] = 'pending'
         self.data['reports'] = [report] + self.data['reports'][:19]
         atomic_json(self.path, self.data)
@@ -95,17 +99,20 @@ class ErrorAPI:
         request = urllib.request.Request(ENDPOINT, data=json.dumps(dict(op=op, **fields), ensure_ascii=False).encode(),
                                          headers={'apikey': PUBLISHABLE_KEY, 'Content-Type': 'application/json'}, method='POST')
         with self.opener(request, timeout=12) as response:
-            raw = response.read(200001)
-        if len(raw) > 200000: raise ValueError('서버 응답이 너무 큽니다.')
+            raw = response.read(700001)
+        if len(raw) > 700000: raise ValueError('서버 응답이 너무 큽니다.')
         data = json.loads(raw)
         if not isinstance(data, dict) or data.get('ok') is not True:
             raise ValueError('오류 보관함에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.')
         return data
 
-    def submit(self, report, name, consent=False):
+    def submit(self, report, name, consent=False, include_screenshot=False):
         if consent is not True: raise ValueError('공개 전송 확인이 필요합니다.')
         fields = {k: report[k] for k in ('platform', 'app_version', 'stop_reason', 'logs', 'content', 'occurred_at')}
-        return self.call('errors_submit', report_id=str(uuid.UUID(report['id'])), nickname=nickname(name),
+        if include_screenshot and report.get('screenshot'):
+            image_bytes(report['screenshot'])
+            fields['screenshot'] = report['screenshot']
+        return self.call('errors_submit', consent_screenshot=bool(include_screenshot), report_id=str(uuid.UUID(report['id'])), nickname=nickname(name),
                          consent_public=True, report=fields)
 
     def listing(self, offset=0): return self.call('errors_list', offset=offset)
@@ -127,4 +134,11 @@ def export_report(report, destination):
     with zipfile.ZipFile(destination, 'w', zipfile.ZIP_DEFLATED) as archive:
         archive.writestr('오류 정보.json', json.dumps(safe, ensure_ascii=False, indent=2))
         archive.writestr('오류 내용.txt', '\n'.join(f'{k}: {v}' for k, v in safe.items()))
+        archive.writestr('진행 기록.txt', str(safe['logs']))
+        photo = report.get('screenshot')
+        if photo:
+            archive.writestr('오류 화면.jpg', image_bytes(photo))
+            archive.writestr('화면 정보.json', json.dumps({k:v for k,v in photo.items() if k != 'data'}, ensure_ascii=False, indent=2))
+        else:
+            archive.writestr('화면 안내.txt', report.get('evidence_note') or '이 오류 기록에는 화면 사진이 없습니다. 이전 버전에서 전송했거나 사진 포함을 선택하지 않은 기록입니다.')
     return Path(destination)

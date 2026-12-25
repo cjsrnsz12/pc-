@@ -10,7 +10,7 @@ function reply(data:unknown,status=200){return new Response(JSON.stringify(data)
 async function readBody(req:Request){
  const reader=req.body?.getReader();if(!reader)throw Error("invalid_request");
  const chunks:Uint8Array[]=[];let size=0;
- while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>40000){await reader.cancel();throw Error("invalid_request");}chunks.push(value);}
+ while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>500000){await reader.cancel();throw Error("invalid_request");}chunks.push(value);}
  const all=new Uint8Array(size);let at=0;for(const chunk of chunks){all.set(chunk,at);at+=chunk.byteLength;}
  const body=JSON.parse(new TextDecoder().decode(all));
  if(!body||typeof body!=="object"||Array.isArray(body))throw Error("invalid_request");return body;

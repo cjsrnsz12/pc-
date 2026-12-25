@@ -1,7 +1,7 @@
 {
-  "version": "1.1.74",
-  "title": "크리스마스 테마 12월31일까지 연장",
-  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.74",
-  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.74/AbyssHelper.exe",
-  "notes": "테마·BGM을12월31일까지 유지 · 1월1일 자동 복원·정지"
+  "version": "1.1.75",
+  "title": "오류 화면·진행 로그 첨부",
+  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.75",
+  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.75/AbyssHelper.exe",
+  "notes": "전송 전 사진 미리보기·포함 선택 · ZIP에 사진과 당시 로그·촬영 시각 포함"
 }
