@@ -3,8 +3,8 @@ import tkinter as tk
 from tkinter import ttk
 from christmas import active,season_color
 
-PROPERTIES=('background','foreground','fieldbackground','bordercolor','lightcolor','darkcolor','arrowcolor','selectbackground','selectforeground','troughcolor','insertbackground','highlightbackground')
-STYLES=('.', 'TFrame','Card.TFrame','Section.Card.TLabel','Muted.Card.TLabel','TLabel','Muted.TLabel','Title.TLabel','Card.TLabel','Surface.TFrame','Big.Card.TLabel','TButton','Start.TButton','Stop.TButton','Food.Toolbutton','TCombobox','Horizontal.TProgressbar','Vertical.TScrollbar','TCheckbutton','Treeview','Heading','TEntry')
+PROPERTIES=('background','foreground','fieldbackground','bordercolor','lightcolor','darkcolor','arrowcolor','selectbackground','selectforeground','troughcolor','insertbackground','insertcolor','highlightbackground')
+STYLES=('.', 'TFrame','Card.TFrame','Section.Card.TLabel','Muted.Card.TLabel','TLabel','Muted.TLabel','Title.TLabel','Card.TLabel','Surface.TFrame','Big.Card.TLabel','TButton','Start.TButton','Stop.TButton','Food.Toolbutton','TCombobox','Horizontal.TProgressbar','Vertical.TScrollbar','TCheckbutton','Treeview','Heading','TEntry','Error.Treeview','Error.Treeview.Heading','Error.TEntry')
 
 
 class ChristmasSurface:

@@ -6,6 +6,7 @@ from tkinter import ttk, messagebox, filedialog
 from error_reports import ErrorAPI, PUBLIC_NOTICE, download_name, export_report
 from ui_controls import smooth_buttons
 from report_evidence import image_bytes
+from error_theme import configure_error_styles, error_palette
 from PIL import Image, ImageTk
 import io
 
@@ -17,6 +18,7 @@ class ErrorViews:
         self.archive = None
 
     def dialog(self, title, size='680x560'):
+        configure_error_styles(self.app.root)
         dialog = tk.Toplevel(self.app.root)
         dialog.title(title); dialog.geometry(size); dialog.minsize(500, 360)
         dialog.configure(bg='#0c1220'); dialog.transient(self.app.root)
@@ -39,7 +41,8 @@ class ErrorViews:
     @staticmethod
     def preview(parent, text):
         frame = ttk.Frame(parent); frame.pack(fill='both', expand=True, pady=8)
-        box = tk.Text(frame, wrap='word', bg='#101929', fg='#d9e5f8', font=('맑은 고딕', 10), relief='flat', padx=12, pady=10)
+        colors=error_palette()
+        box = tk.Text(frame, wrap='word', bg=colors['surface'], fg=colors['text'], selectbackground=colors['selected'], selectforeground=colors['text'], inactiveselectbackground=colors['selected'], font=('맑은 고딕', 10), relief='flat', padx=12, pady=10)
         scroll = ttk.Scrollbar(frame, command=box.yview); scroll.pack(side='right', fill='y')
         box.configure(yscrollcommand=scroll.set); box.pack(fill='both', expand=True)
         box.insert('1.0', text); box.configure(state='disabled')
@@ -56,7 +59,7 @@ class ErrorViews:
         row = ttk.Frame(body); row.pack(fill='x', pady=(12, 0))
         ttk.Label(row, text='보내는 사람 닉네임').pack(side='left')
         name = tk.StringVar(value=self.store.name())
-        entry = ttk.Entry(row, textvariable=name); entry.pack(side='left', fill='x', expand=True, padx=10)
+        entry = ttk.Entry(row, textvariable=name, style='Error.TEntry'); entry.pack(side='left', fill='x', expand=True, padx=10)
         ttk.Label(body, text='처음 한 번 입력하면 이 기기에 저장됩니다.', style='Muted.TLabel').pack(anchor='w', pady=4)
         photo = tk.BooleanVar(value=bool(report.get('screenshot')))
         if report.get('screenshot'):
@@ -107,13 +110,15 @@ class ErrorViews:
         ttk.Label(body, text='누구나 공개된 오류 기록을 확인하고 다운로드할 수 있습니다.', wraplength=680).pack(anchor='w')
         ttk.Label(body, text='닉네임은 사용자가 직접 입력한 이름입니다.', style='Muted.TLabel').pack(anchor='w', pady=4)
         status = tk.StringVar(value='불러오는 중…'); ttk.Label(body, textvariable=status).pack(anchor='w', pady=6)
-        table = ttk.Treeview(body, columns=('name', 'platform', 'reason'), show='headings', selectmode='browse')
+        footer = ttk.Frame(body); footer.pack(side='bottom', fill='x', pady=(10, 0))
+        controls = ttk.Frame(footer); controls.pack(fill='x')
+        actions = ttk.Frame(footer); actions.pack(fill='x', pady=(8, 0))
+        list_frame = ttk.Frame(body); list_frame.pack(fill='both', expand=True)
+        table = ttk.Treeview(list_frame, columns=('name', 'platform', 'reason'), show='headings', selectmode='browse', style='Error.Treeview')
         for key, label, width in [('name', '닉네임', 130), ('platform', '기기 / 버전', 120), ('reason', '오류 내용', 360)]:
             table.heading(key, text=label); table.column(key, width=width, minwidth=70)
-        scroll = ttk.Scrollbar(body, command=table.yview); scroll.pack(side='right', fill='y')
+        scroll = ttk.Scrollbar(list_frame, command=table.yview); scroll.pack(side='right', fill='y')
         table.configure(yscrollcommand=scroll.set); table.pack(fill='both', expand=True)
-        controls = ttk.Frame(body); controls.pack(fill='x', pady=(10, 0))
-        actions = ttk.Frame(body); actions.pack(fill='x', pady=(8, 0))
         state = {'offset': 0, 'total': 0, 'busy': False}
         def load(offset):
             if state['busy']: return

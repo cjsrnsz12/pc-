@@ -1,7 +1,7 @@
 {
-  "version": "1.1.75",
-  "title": "오류 화면·진행 로그 첨부",
-  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.75",
-  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.75/AbyssHelper.exe",
-  "notes": "전송 전 사진 미리보기·포함 선택 · ZIP에 사진과 당시 로그·촬영 시각 포함"
+  "version": "1.1.76",
+  "title": "오류 안내창 글씨 표시 수정",
+  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.76",
+  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.76/AbyssHelper.exe",
+  "notes": "오류 입력칸·목록 글씨 대비 수정 · 하단 버튼 잘림·글꼴 크기 대응"
 }
