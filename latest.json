@@ -1,7 +1,7 @@
 {
-  "version": "1.1.77",
-  "title": "어비스 파티 반복 중 파트너 선택창 처리",
-  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.77",
-  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.77/AbyssHelper.exe",
-  "notes": "함께할 파트너 선택창과 활성화된 빠른 시작 버튼을 연속 확인해 입장을 이어갑니다. 파티원·솔로 모드에서는 클릭하지 않습니다."
+  "version": "1.1.78",
+  "title": "다운로드 센터 연결",
+  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.78",
+  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.78/Nyacro.exe",
+  "notes": "업데이트 안내에서 다운로드 센터를 열어 PC 파일과 설치 안내를 확인할 수 있습니다. 기존 앱 내 설치와 실행 중 알림 보류를 유지합니다."
 }
