@@ -32,6 +32,7 @@ import cv2
 import mss
 import numpy as np
 from PIL import Image, ImageTk
+from partner_screen import partner_ready
 from engine import Action, Controller, Observation, State
 from raid import RaidController,RaidVision,RAID_DIFFICULTIES
 from depth_mode import DepthController, DepthVision
@@ -635,6 +636,9 @@ class App:
                     travel = {'solo_travel': True} if not raid and controller.solo_move_at is not None else {}
                     observation=detector.observe(recognition_frame,config['dungeon'],config['difficulty'],
                                                  after_clear=result_expected,**travel)
+                    if (not raid and not depth and not member and controller.party
+                            and partner_ready(recognition_frame)):
+                        observation = Observation('partner', {'quick_start': (400, 955)})
                     covered_entry = False
                     if notice is not None and not raid and not depth and not member:
                         difficulty_box = DIFFICULTY_BOXES[DIFFICULTIES.index(config['difficulty'])]

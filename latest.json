@@ -1,7 +1,7 @@
 {
-  "version": "1.1.76",
-  "title": "오류 안내창 글씨 표시 수정",
-  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.76",
-  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.76/AbyssHelper.exe",
-  "notes": "오류 입력칸·목록 글씨 대비 수정 · 하단 버튼 잘림·글꼴 크기 대응"
+  "version": "1.1.77",
+  "title": "어비스 파티 반복 중 파트너 선택창 처리",
+  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.77",
+  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.77/AbyssHelper.exe",
+  "notes": "함께할 파트너 선택창과 활성화된 빠른 시작 버튼을 연속 확인해 입장을 이어갑니다. 파티원·솔로 모드에서는 클릭하지 않습니다."
 }

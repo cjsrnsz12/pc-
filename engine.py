@@ -143,6 +143,16 @@ class Controller:
         if o.screen=='dead' or self.dead_since is not None or action is not None:return action
         if now < self.settle_until:
             return None
+        if self.party and o.screen == 'partner':
+            self.reason = '함께할 파트너 선택 → 빠른 시작'
+            action = self.emit('quick_start', o.points.get('quick_start'), self.reason, now)
+            if action:
+                self.state = State.ENTERING
+                self.combat_latched = True
+                self.entered_at = now
+                self.party_stage = 'entering'
+                self.last_screen = 'partner'
+            return action
         if o.screen != self.last_screen:
             self.last_key, self.attempts = '', 0
             self.last_screen = o.screen
