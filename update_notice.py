@@ -57,7 +57,7 @@ class UpdateNotice:
         self.cancel_button=ttk.Button(row,text='취소',command=self.request_cancel,state='disabled')
         self.close_button=ttk.Button(row,text='닫기',command=self.close)
         extra=self.actions
-        self.file_button=ttk.Button(extra,text='다운로드 센터',command=self.app.open_download_center)
+        self.file_button=ttk.Button(extra,text='다운로드',command=self.app.open_download_center)
         self.folder_button=ttk.Button(extra,text='저장 폴더',command=lambda:os.startfile(self.saved.parent),state='disabled')
         self.center_button=self.file_button
         self.action_buttons=[self.center_button,self.primary,self.close_button,self.cancel_button,self.folder_button]
