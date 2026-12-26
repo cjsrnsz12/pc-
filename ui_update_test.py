@@ -11,6 +11,8 @@ def exercise_update_buttons(app):
     release=parse_release({'tag_name':'v99.0.0','html_url':'https://github.com/cjsrnsz12/pc-/releases/tag/v99.0.0',
         'assets':[{'name':'AbyssHelper.exe'}],
         'body':'# v99.0.0\n## 새 기능\n- 새 알림창\n## 개선\n- 색 구분\n## 버그 수정\n- 버튼 반응 수정\n# v98.0.0\n- 과거 내용'},current='0.0.0')
+    old_center=app.open_download_center;center_calls=[]
+    app.open_download_center=lambda:center_calls.append(True) or True
     old_close=app.close;old_error=update_notice.messagebox.showerror
     app.close=lambda:closed.append(True)
     update_notice.messagebox.showerror=lambda *a,**kw:errors.append(a)
@@ -33,6 +35,7 @@ def exercise_update_buttons(app):
         app.download_workers=[]
         notice=UpdateNotice(app,release,UpdateOperations(download,prepare,launch))
         app.update_notice=notice;app.update_dialog=notice.dialog
+        notice.center_button.invoke();assert center_calls==[True] and calls==[]
         assert '과거' not in notice.notes.get('1.0','end')
         for kind in ['new','improvement','fix']:assert notice.notes.tag_ranges(kind)
         notice.dialog.withdraw();app.show_update(release);root.update()
@@ -59,4 +62,4 @@ def exercise_update_buttons(app):
         return {'button_invoke':'download-prepare-launch','stale_busy_recovery':True,'hidden_window_recovery':True,'retry':True,'latest_notes_only':True,'colored_groups':True}
     finally:
         if notice and not notice.closed:notice.phase='idle';notice.close()
-        app.close=old_close;update_notice.messagebox.showerror=old_error
+        app.open_download_center=old_center;app.close=old_close;update_notice.messagebox.showerror=old_error

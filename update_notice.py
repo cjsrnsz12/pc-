@@ -53,13 +53,14 @@ class UpdateNotice:
         self.hint_label=ttk.Label(self.footer,text='설정 유지 · 매크로 중지',style='Muted.TLabel',wraplength=600);self.hint_label.pack(fill='x')
         self.actions=ttk.Frame(self.footer);self.actions.pack(fill='x',pady=(10,0))
         row=self.actions
-        self.primary=ttk.Button(row,text='업데이트',style='Start.TButton',state='disabled',command=self.begin)
+        self.primary=ttk.Button(row,text='앱에서 바로 설치',style='Start.TButton',state='disabled',command=self.begin)
         self.cancel_button=ttk.Button(row,text='취소',command=self.request_cancel,state='disabled')
         self.close_button=ttk.Button(row,text='닫기',command=self.close)
         extra=self.actions
         self.file_button=ttk.Button(extra,text='파일만 받기',command=lambda:self.begin(False),state='disabled')
         self.folder_button=ttk.Button(extra,text='저장 폴더',command=lambda:os.startfile(self.saved.parent),state='disabled')
-        self.action_buttons=[self.primary,self.close_button,self.file_button,self.cancel_button,self.folder_button]
+        self.center_button=ttk.Button(extra,text='다운로드 센터',command=self.app.open_download_center)
+        self.action_buttons=[self.center_button,self.primary,self.close_button,self.file_button,self.cancel_button,self.folder_button]
         self._layout_job=None
         self._reflow_job=None
         self.dialog.bind('<Configure>',self.wrap_footer,add='+')
@@ -138,7 +139,7 @@ class UpdateNotice:
             self.notes.insert('end',title+'\n',kind+'_heading')
             for content in groups[kind]:self.notes.insert('end','• '+content+'\n',kind)
         self.notes.configure(state='disabled')
-        self.phase='idle';self.primary.configure(text='업데이트',state='normal' if newer else 'disabled',command=self.begin)
+        self.phase='idle';self.primary.configure(text='앱에서 바로 설치',state='normal' if newer else 'disabled',command=self.begin)
         self.file_button.configure(state='normal')
         self.status.set('업데이트 후 앱을 다시 실행합니다.' if newer else '현재 버전의 변경 사항입니다.')
         if release.get('installed_notice'):

@@ -51,6 +51,7 @@ from windows import Windows, WindowError
 from privileges import permission_advice, relaunch_admin, process_elevated
 from updates import check_update, release_url, download_release, DownloadCancelled
 from version import VERSION, REPOSITORY
+from download_center import open_download_center
 from installer import prepare_install, launch_installer, cleanup_updates
 from update_notice import UpdateNotice
 from ui_controls import SmoothCheckbutton, smooth_buttons,RoundScrollbar
@@ -869,6 +870,17 @@ class App:
             if result:self.update_prompt.set_release(result)
             self.update_prompt.show();return
         self.update_prompt=UpdatePrompt(self,result)
+
+    def open_download_center(self):
+        if self.running:
+            self.update_text.set('매크로를 중지한 뒤 다운로드 센터를 열어 주세요.')
+            return False
+        opened=open_download_center()
+        if opened:
+            self.update_text.set('다운로드 센터에서 PC 다운로드를 선택하세요.')
+        else:
+            messagebox.showinfo('다운로드 센터', '브라우저를 열지 못했습니다. 아래 주소를 복사해 브라우저에서 여세요.\nhttps://nyacro-download.partedjelly8.chatgpt.site', parent=self.root)
+        return opened
 
     def update_from_prompt(self,release):
         if self.running:
