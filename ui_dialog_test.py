@@ -58,7 +58,8 @@ def exercise_update_dialogs(app,report_path):
                 return
             time.sleep(.01)
         raise AssertionError(('Update dialog did not settle after resizing',notice.dialog.geometry(),notice.dialog.state(),notice.dialog.winfo_ismapped(),notice.frame.winfo_width(),notice.frame.winfo_reqwidth(),notice.header.winfo_width(),notice.header.winfo_reqwidth(),notice._layout_job,notice._reflow_job,notice.dialog.winfo_height(),notice.dialog.minsize(),notice.frame.winfo_height(),notice.header.winfo_height(),notice.header.winfo_reqheight(),notice.footer.winfo_height(),notice.footer.winfo_reqheight(),notice.notes.winfo_height(),font.Font(notice.notes,font=notice.notes.cget('font')).metrics('linespace')))
-    called=[];closed=[];old_close=app.close;app.close=lambda:closed.append(True)
+    called=[];closed=[];centers=[];old_center=app.open_download_center;app.open_download_center=lambda:centers.append(True) or True
+    old_close=app.close;app.close=lambda:closed.append(True)
     def download(r,p,report,cancel):Path(p).write_bytes(b'MZ-test');report(7,7);called.append('download');return p
     def prepare(p,*args):f=Path(p).parent/'test-plan.json';f.write_text('{}');called.append('prepare');return f
     def launch(p):called.append('launch')
@@ -104,9 +105,9 @@ def exercise_update_dialogs(app,report_path):
         outer=W.RECT();phwnd=app.win.u.GetAncestor(prompt.dialog.winfo_id(),2)
         app.win.u.GetWindowRect(phwnd,C.byref(outer));_,work=app.win.monitor_info(phwnd)
         assert outer.top>=work[1] and outer.bottom<=work[3]
-        prompt.primary.invoke();pump(lambda:bool(closed))
-        assert prompt.closed and called==['download','prepare','launch']
-        return {'small_window_install_visible':True,'compact_prompt_visible':True,'prompt_button_starts_update':True,'rounded_scrollbar':True,'large_font_text_visible':True,'dialog_preview':str(preview)}
+        prompt.primary.invoke();pump(lambda:prompt.closed)
+        assert prompt.closed and centers==[True] and called==[] and not closed
+        return {'small_window_install_visible':True,'compact_prompt_visible':True,'prompt_button_opens_download_center':True,'rounded_scrollbar':True,'large_font_text_visible':True,'dialog_preview':str(preview)}
     finally:
         if prompt and not prompt.closed:prompt.close()
-        notice.phase='idle';notice.close();app.close=old_close
+        notice.phase='idle';notice.close();app.open_download_center=old_center;app.close=old_close
