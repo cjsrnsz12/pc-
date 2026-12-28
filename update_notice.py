@@ -53,14 +53,14 @@ class UpdateNotice:
         self.hint_label=ttk.Label(self.footer,text='설정 유지 · 매크로 중지',style='Muted.TLabel',wraplength=600);self.hint_label.pack(fill='x')
         self.actions=ttk.Frame(self.footer);self.actions.pack(fill='x',pady=(10,0))
         row=self.actions
-        self.primary=ttk.Button(row,text='자동 설치',style='Start.TButton',state='disabled',command=self.begin)
+        self.primary=ttk.Button(row,text='업데이트',style='Start.TButton',state='disabled',command=self.begin)
         self.cancel_button=ttk.Button(row,text='취소',command=self.request_cancel,state='disabled')
         self.close_button=ttk.Button(row,text='닫기',command=self.close)
         extra=self.actions
-        self.file_button=ttk.Button(extra,text='다운로드',command=self.app.open_download_center)
+        self.file_button=ttk.Button(extra,text='파일 저장',command=lambda:self.begin(False),state='disabled')
         self.folder_button=ttk.Button(extra,text='저장 폴더',command=lambda:os.startfile(self.saved.parent),state='disabled')
-        self.center_button=self.file_button
-        self.action_buttons=[self.center_button,self.primary,self.close_button,self.cancel_button,self.folder_button]
+        self.center_button=ttk.Button(extra,text='사이트',command=self.app.open_download_center)
+        self.action_buttons=[self.primary,self.close_button,self.file_button,self.center_button,self.cancel_button,self.folder_button]
         self._layout_job=None
         self._reflow_job=None
         self.dialog.bind('<Configure>',self.wrap_footer,add='+')
@@ -139,7 +139,7 @@ class UpdateNotice:
             self.notes.insert('end',title+'\n',kind+'_heading')
             for content in groups[kind]:self.notes.insert('end','• '+content+'\n',kind)
         self.notes.configure(state='disabled')
-        self.phase='idle';self.primary.configure(text='자동 설치',state='normal' if newer else 'disabled',command=self.begin)
+        self.phase='idle';self.primary.configure(text='업데이트',state='normal' if newer else 'disabled',command=self.begin)
         self.file_button.configure(state='normal')
         self.status.set('업데이트 후 앱을 다시 실행합니다.' if newer else '현재 버전의 변경 사항입니다.')
         if release.get('installed_notice'):
@@ -163,6 +163,10 @@ class UpdateNotice:
 
     def begin(self,auto=True):
         if self.closed:return
+        if self.app.running:
+            if self.release:self.app.pending_update=(self.release,None,True)
+            self.status.set('매크로 실행 중에는 보류합니다. 중지 후 업데이트를 진행하세요.')
+            return
         if self.phase in ('downloading','preparing','installing'):
             self.status.set('이미 업데이트를 진행하고 있습니다. 진행률을 확인해 주세요.');return
         if not self.release:
@@ -175,14 +179,14 @@ class UpdateNotice:
             # Recover an orphaned UI busy flag instead of silently ignoring every click.
             self.app.installing=False
         if auto and not getattr(sys,'frozen',False):
-            messagebox.showinfo('자동 업데이트','자동 설치는 배포된 EXE에서 지원합니다. 파일만 다운로드를 이용하세요.',parent=self.dialog);return
+            messagebox.showinfo('자동 업데이트','자동 설치는 배포된 EXE에서 지원합니다. 파일 저장을 이용하세요.',parent=self.dialog);return
         self.session=None
         if auto:
             self.session=self.app.data_path/'updates'/('session-'+uuid.uuid4().hex)
             destination=self.session/'new.exe'
         else:
             folder=Path.home()/'Downloads'
-            filename=filedialog.asksaveasfilename(parent=self.dialog,title='실행 파일 저장',initialdir=str(folder if folder.is_dir() else Path.home()),initialfile='AbyssHelper-'+self.release['version']+'.exe',defaultextension='.exe',filetypes=[('Windows 실행 파일','*.exe')])
+            filename=filedialog.asksaveasfilename(parent=self.dialog,title='실행 파일 저장',initialdir=str(folder if folder.is_dir() else Path.home()),initialfile='Nyacro-'+self.release['version'].lstrip('v')+'.exe',defaultextension='.exe',filetypes=[('Windows 실행 파일','*.exe')])
             if not filename:return
             destination=Path(filename)
             if getattr(sys,'frozen',False) and destination.resolve()==Path(sys.executable).resolve():
@@ -226,7 +230,7 @@ class UpdateNotice:
         self.app.download_cancels.discard(self.cancel)
         if self.session:shutil.rmtree(self.session,ignore_errors=True)
         if not self.closed:
-            self.primary.configure(text='업데이트 다시 시도',state='normal',command=self.begin)
+            self.primary.configure(text='다시 시도',state='normal',command=self.begin)
             self.file_button.configure(state='normal');self.cancel_button.configure(state='disabled')
 
     def poll(self):
@@ -258,7 +262,7 @@ class UpdateNotice:
         self.phase='failed';self.reset();self.status_label.configure(foreground='#ff9da9');self.status.set('업데이트 실패: '+str(error))
         self.app.log('업데이트 실패: '+str(error))
         if isinstance(error,PermissionError) or '쓰기 권한' in str(error):self.app.show_permission_notice('업데이트 파일 저장',error,file_access=True)
-        else:messagebox.showerror('업데이트 실패',str(error)+'\n다운로드 버튼으로 다운로드 센터에서 파일을 받을 수 있습니다.',parent=self.dialog)
+        else:messagebox.showerror('업데이트 실패',str(error)+'\n사이트 버튼에서 다운로드 센터를 열어 파일을 받을 수 있습니다.',parent=self.dialog)
 
     def close(self):
         if self.closed:return

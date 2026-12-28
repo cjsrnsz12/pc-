@@ -17,6 +17,7 @@ def exercise_update_buttons(app):
         'body':'# v99.0.0\n## 새 기능\n- 새 알림창\n## 개선\n- 색 구분\n## 버그 수정\n- 버튼 반응 수정\n# v98.0.0\n- 과거 내용'},current='0.0.0')
     old_center=app.open_download_center;center_calls=[]
     app.open_download_center=lambda:center_calls.append(True) or True
+    old_saveas=update_notice.filedialog.asksaveasfilename
     old_close=app.close;old_error=update_notice.messagebox.showerror
     app.close=lambda:closed.append(True)
     update_notice.messagebox.showerror=lambda *a,**kw:errors.append(a)
@@ -63,7 +64,18 @@ def exercise_update_buttons(app):
         notice.primary.invoke();pump(lambda:bool(closed))
         assert attempt[0]==2 and calls==['download','prepare','launch']
         notice.phase='idle';notice.close();root.update()
-        return {'button_invoke':'download-prepare-launch','stale_busy_recovery':True,'hidden_window_recovery':True,'retry':True,'latest_notes_only':True,'colored_groups':True}
+        calls.clear();closed.clear()
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            saved=Path(directory)/'Nyacro-test.exe'
+            update_notice.filedialog.asksaveasfilename=lambda **kw:str(saved)
+            notice=UpdateNotice(app,release,UpdateOperations(download,prepare,launch))
+            app.update_notice=notice;app.update_dialog=notice.dialog
+            notice.file_button.invoke();pump(lambda:notice.phase=='saved')
+            assert saved.read_bytes()==b'MZ-test' and calls==['download'] and not closed
+            notice.close();root.update()
+        return {'file_only_download':True,'button_invoke':'download-prepare-launch','stale_busy_recovery':True,'hidden_window_recovery':True,'retry':True,'latest_notes_only':True,'colored_groups':True}
     finally:
         if notice and not notice.closed:notice.phase='idle';notice.close()
+        update_notice.filedialog.asksaveasfilename=old_saveas
         app.open_download_center=old_center;app.close=old_close;update_notice.messagebox.showerror=old_error

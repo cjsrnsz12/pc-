@@ -117,3 +117,14 @@ def test_exit_does_not_show_pending_popup(case):
     _,a,made=case;dispatch(a,'update',(release(),None))
     a.closing=True;dispatch(a,'stopped',None)
     assert not made
+
+@pytest.mark.parametrize('auto',[True,False])
+def test_direct_download_button_waits_while_macro_runs(case,auto):
+    from update_notice import UpdateNotice
+    _,app,_=case;r=release()
+    notice=UpdateNotice.__new__(UpdateNotice)
+    notice.closed=False;notice.app=app;notice.release=r;notice.status=Var()
+    notice.begin(auto)
+    assert app.pending_update==(r,None,True)
+    assert '보류' in notice.status.get()
+    assert not app.installing

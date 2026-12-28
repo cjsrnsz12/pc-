@@ -105,9 +105,10 @@ def exercise_update_dialogs(app,report_path):
         outer=W.RECT();phwnd=app.win.u.GetAncestor(prompt.dialog.winfo_id(),2)
         app.win.u.GetWindowRect(phwnd,C.byref(outer));_,work=app.win.monitor_info(phwnd)
         assert outer.top>=work[1] and outer.bottom<=work[3]
-        prompt.primary.invoke();pump(lambda:prompt.closed)
-        assert prompt.closed and centers==[True] and called==[] and not closed
-        return {'small_window_install_visible':True,'compact_prompt_visible':True,'prompt_button_opens_download_center':True,'rounded_scrollbar':True,'large_font_text_visible':True,'dialog_preview':str(preview)}
+        prompt.center_button.invoke();assert centers==[True] and called==[]
+        prompt.primary.invoke();pump(lambda:bool(closed))
+        assert prompt.closed and centers==[True] and called==['download','prepare','launch']
+        return {'small_window_install_visible':True,'compact_prompt_visible':True,'prompt_button_downloads_in_app':True,'separate_download_center':True,'rounded_scrollbar':True,'large_font_text_visible':True,'dialog_preview':str(preview)}
     finally:
         if prompt and not prompt.closed:prompt.close()
         notice.phase='idle';notice.close();app.open_download_center=old_center;app.close=old_close
