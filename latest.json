@@ -1,7 +1,7 @@
 {
-  "version": "1.1.78",
-  "title": "다운로드 센터 연결",
-  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.78",
-  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.78/Nyacro.exe",
-  "notes": "업데이트 안내에서 다운로드 센터를 열어 PC 파일과 설치 안내를 확인할 수 있습니다. 기존 앱 내 설치와 실행 중 알림 보류를 유지합니다."
+  "version": "1.1.80",
+  "title": "오류 화면 재현 수정",
+  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.80",
+  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.80/Nyacro.exe",
+  "notes": "장면 넘기기·클리어·기본 HUD 인식과 신전 재입장 후 던전 내부 확인을 보강했습니다. 자동 업데이트에 검증용 루트 인증서를 포함하고 다운로드 센터 안내를 유지합니다."
 }
