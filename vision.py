@@ -472,7 +472,9 @@ class Vision:
             food = self.selected_food()
             if food:
                 p['food'] = food.center
-            combat=self.combat_hud(self.frame) or self.hit('objective_harbor') is not None
+            combat=(self.combat_hud(self.frame) or self.hit('objective_harbor') is not None
+                    or (dungeon=='해저에 버려진 신전' and menu is not None
+                        and self.hit('quest_temple') is not None and self.hit('quest_revive') is not None))
             if not combat and not menu:
                 self.stillness.reset()
                 return Observation()

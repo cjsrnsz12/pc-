@@ -25,3 +25,12 @@ def test_escape_badge_requires_health_hud():
     assert v.observe(f,'해저에 버려진 신전','입문').screen=='unknown'
     f[88:98,85:150]=(20,210,20)
     assert v.observe(f,'해저에 버려진 신전','입문').screen=='field'
+
+def test_live_temple_objective_confirms_inside_without_skill_bar():
+    v=Vision(ASSETS);f=np.zeros((1000,800,3),np.uint8);put(f,'alt_menu',763,68);f[88:98,85:150]=(20,210,20)
+    put(f,'quest_temple',592,242)
+    assert v.observe(f,'해저에 버려진 신전','입문').screen=='field'
+    put(f,'quest_revive',648,263)
+    assert v.observe(f,'해저에 버려진 신전','입문').screen=='combat'
+    assert v.ultimate_target() is None
+    assert v.observe(f,'환영의 닻','어려움').screen!='combat'
