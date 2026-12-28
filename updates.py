@@ -1,5 +1,8 @@
 """Public GitHub Releases update notices; no credentials or background installation."""
 import hashlib
+import ssl
+from functools import lru_cache
+import certifi
 import os
 from pathlib import Path
 import tempfile
@@ -43,10 +46,17 @@ def parse_release(data, current=VERSION, include_current=False):
     return {'version':version,'url':url,'asset':asset,'notes':notes,'changes':grouped_changes(notes),'is_new':newer}
 
 
+@lru_cache(maxsize=1)
+def update_tls_context():
+    # Keep platform trust and add the bundled Mozilla roots for incomplete Windows stores.
+    context=ssl.create_default_context()
+    context.load_verify_locations(cafile=certifi.where())
+    return context
+
 def check_update(include_current=False):
     request = Request('https://api.github.com/repos/'+REPOSITORY+'/releases/latest',headers={'User-Agent':'AbyssHelper/'+VERSION,'Accept':'application/vnd.github+json'})
     try:
-        with urlopen(request,timeout=10) as response:
+        with urlopen(request,timeout=10,context=update_tls_context()) as response:
             data = response.read(512_001)
         if len(data) > 512_000:
             raise ValueError('업데이트 응답이 너무 큽니다.')
@@ -98,7 +108,7 @@ def download_release(release, destination, progress=None, cancel=None):
     temp = None
     try:
         if cancel.is_set():raise DownloadCancelled()
-        with urlopen(request,timeout=15) as response:
+        with urlopen(request,timeout=15,context=update_tls_context()) as response:
             target = urlparse(response.geturl())
             if target.scheme != 'https' or target.hostname not in {'github.com','release-assets.githubusercontent.com','objects.githubusercontent.com'}:
                 raise ValueError('다운로드 서버 주소를 확인할 수 없습니다.')

@@ -258,7 +258,7 @@ class UpdateNotice:
         self.phase='failed';self.reset();self.status_label.configure(foreground='#ff9da9');self.status.set('업데이트 실패: '+str(error))
         self.app.log('업데이트 실패: '+str(error))
         if isinstance(error,PermissionError) or '쓰기 권한' in str(error):self.app.show_permission_notice('업데이트 파일 저장',error,file_access=True)
-        else:messagebox.showerror('업데이트 실패',str(error)+'\n업데이트 다시 시도를 눌러 재시도할 수 있습니다.',parent=self.dialog)
+        else:messagebox.showerror('업데이트 실패',str(error)+'\n다운로드 버튼으로 다운로드 센터에서 파일을 받을 수 있습니다.',parent=self.dialog)
 
     def close(self):
         if self.closed:return

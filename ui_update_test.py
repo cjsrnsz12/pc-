@@ -7,6 +7,10 @@ import update_notice
 
 
 def exercise_update_buttons(app):
+    from updates import update_tls_context
+    import ssl
+    tls=update_tls_context()
+    assert tls.verify_mode==ssl.CERT_REQUIRED and tls.check_hostname and tls.cert_store_stats()["x509_ca"]>50
     calls=[];closed=[];errors=[]
     release=parse_release({'tag_name':'v99.0.0','html_url':'https://github.com/cjsrnsz12/pc-/releases/tag/v99.0.0',
         'assets':[{'name':'AbyssHelper.exe'}],

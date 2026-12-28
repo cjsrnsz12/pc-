@@ -20,6 +20,7 @@ from wipe import observe_wipe
 from restart_overlay import covers
 from season_templates import SEASON_TEMPLATES
 from food_templates import FOOD_TEMPLATES, FOOD_OPTIONS
+from scene_templates import SCENE_TEMPLATES
 
 DUNGEONS = {'허상의 정박지': 'harbor', '광기의 동굴': 'cave', '흩어진 물길': 'water'}
 SEASON3_DUNGEONS = {'해저에 버려진 신전':'temple', '환영의 닻':'anchor', '진홍의 요람':'cradle'}
@@ -56,6 +57,7 @@ class Vision:
         self.data.update(WIPE_TEMPLATES)
         self.data.update(WEEKEND_TEMPLATES)
         self.data.update(FOOD_TEMPLATES)
+        self.data.update(SCENE_TEMPLATES)
         for name in ('abyss','abyss_collab','menu_field_boss','menu_raid'):
             self.data[name]=dict(self.data[name],roi=(350,180,760,870))
         # The food button sits beside the portrait, above the buff icon row.
@@ -77,6 +79,9 @@ class Vision:
                 for scale in (.8,.85,.9,.95,1.05,1.1,1.125,1.15,1.2,1.25,1.3,1.4):
                     scaled=cv2.resize(png,None,fx=scale,fy=scale)
                     self.templates[name].extend([scaled,cv2.GaussianBlur(scaled,(3,3),.5)])
+            if name.startswith('alt_'):
+                for scale in (.85,.9,.95,1.05,1.1,1.15):
+                    self.templates[name].append(cv2.resize(png,None,fx=scale,fy=scale))
             if name in ('s_dead','s_revive'):
                 for scale in (.75,.8,.85,.9,1.1,1.15,1.2,1.25,1.3,1.35):
                     scaled=cv2.resize(png,None,fx=scale,fy=scale)
@@ -122,6 +127,21 @@ class Vision:
                 best = Hit(score, (x1 + pos[0], y1 + pos[1], w, h))
         self.scores[name]=round(best.score,4) if best else None
         result = best if best and best.score >= d['threshold'] else None
+        if result is None and name in ('skip','clear','menu'):
+            alternate='alt_'+name
+            if self.data[alternate]['mode']=='white':
+                ax,ay,bx,by=self.data[alternate]['roi']
+                hsv=cv2.cvtColor(self.frame[ay:by,ax:bx],cv2.COLOR_BGR2HSV)
+                search=((hsv[:,:,1]<100)&(hsv[:,:,2]>185)).astype(np.uint8)*255
+                best_alt=None
+                for template in self.templates[alternate]:
+                    ah,aw=template.shape
+                    if ah>search.shape[0] or aw>search.shape[1]:continue
+                    _,score,_,pos=cv2.minMaxLoc(cv2.matchTemplate(search,template,cv2.TM_CCOEFF_NORMED))
+                    if best_alt is None or score>best_alt.score:best_alt=Hit(score,(ax+pos[0],ay+pos[1],aw,ah))
+                self.scores[alternate]=round(best_alt.score,4) if best_alt else None
+                if best_alt and best_alt.score>=self.data[alternate]['threshold']:result=best_alt
+            else:result=self.hit(alternate)
         self.cache[name] = result
         return result
 
