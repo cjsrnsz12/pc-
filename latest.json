@@ -1,7 +1,7 @@
 {
-  "version": "1.1.81",
-  "title": "PC 앱 내부 다운로드 복원",
-  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.81",
-  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.81/Nyacro.exe",
-  "notes": "지금 업데이트 버튼으로 앱 안에서 다운로드·설치·재실행을 진행합니다. 파일 저장과 별도 다운로드 센터 버튼을 제공하며 실행 중 보류·설정 보존을 유지합니다."
+  "version": "1.1.82",
+  "title": "학습 녹화 시험 기능",
+  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.82",
+  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.82/Nyacro.exe",
+  "notes": "진행 기록 → 학습 녹화 → 녹화 준비 후 게임에서 F10으로 시작·일시정지합니다. 게임 창 이미지와 지정 조작 기록을 기기에 저장합니다. 채팅 전 일시정지하세요. ZIP 내보내기·삭제 지원. 자동 전송 및 AI 훈련 없음."
 }
