@@ -257,6 +257,8 @@ class App:
         ttk.Label(log_header,text='03  진행 기록',style='Section.Card.TLabel').pack(side='left')
         ttk.Button(log_header,text='로그 파일 저장',command=self.export_logs).pack(side='right',padx=(8,0))
         ttk.Button(log_header,text='기록 폴더',command=lambda:os.startfile(DATA)).pack(side='right')
+        from lesson import Panel
+        self.lesson=Panel(self,DATA/'Learning',log_header)
         self.log_box=tk.Text(log_card,height=6,background='#101929',foreground='#b8d2d5',font=('맑은 고딕',9),relief='flat',padx=12,pady=10,wrap='word',state='disabled')
         self.log_box.pack(fill='both',expand=True,pady=(10,0))
         bottom=ttk.Frame(self.footer);bottom.pack(fill='x')
@@ -559,6 +561,7 @@ class App:
             self.start_button.configure(state='disabled' if self.running or self.installing else 'normal')
 
     def start(self):
+        if getattr(getattr(self,"lesson",None),"live",False):return
         if self.running or self.sizing_busy or self.installing or self.closing:return
         if self.error_ui.prompt and self.error_ui.prompt.winfo_exists():return
         try:
@@ -980,6 +983,7 @@ class App:
         messagebox.showerror('오류','작업을 중지했습니다. 기록 폴더의 로그 파일.log를 확인하세요.\n'+str(value),parent=self.root)
 
     def close(self):
+        if hasattr(self,"lesson"):self.lesson.stop()
         self.closing=True;self.stop_event.set()
         self.music_panel.close()
         self.christmas_surface.close()
