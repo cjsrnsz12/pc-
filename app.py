@@ -576,7 +576,7 @@ class App:
             if not supported_client((w,h)):raise WindowError(f'실제 화면이 {w}×{h}입니다. 먼저 게임 창 자동 맞추기를 누르세요.')
         except WindowError as e:
             self.show_operation_error('매크로 시작',e,locals().get('hwnd'));return
-        auto_dodge=self.dodge.get()
+        auto_dodge=self.dodge.get() if hasattr(self,"dodge") else False
         if auto_dodge and not messagebox.askokcancel('AI 전투 회피','전투 화면에서 붉은 영역을 피하도록 WASD를 짧게 누릅니다. 스킬 오인 가능성이 있어요. 채팅 전 F9로 중지하세요.',parent=self.root):return
         self.settings=self.collect_settings()
         self.settings_path.write_text(json.dumps(self.settings,ensure_ascii=False,indent=2),encoding='utf-8')
