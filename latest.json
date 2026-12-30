@@ -1,7 +1,7 @@
 {
-  "version": "1.1.83",
-  "title": "학습 분석 · 자동 장면 저장",
-  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.83",
-  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.83/Nyacro.exe",
-  "notes": "진행 기록 → 학습 분석 → 자동 분석 켜기. 붉은 영역 증가와 화면 급변 전후 최대 3초의 화면 및 지정 입력을 기기에 저장합니다. 자동 기록 한도 500MB, 기존 녹화 보존. 채팅 전 F10으로 일시정지하세요. 모델 학습·외부 전송 없음."
+  "version": "1.1.84",
+  "title": "AI 전투 회피 · 실시간 판단",
+  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.84",
+  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.84/Nyacro.exe",
+  "notes": "시작 버튼 위 AI 전투 회피를 켜면 가상 환경에서 학습한 모델로 붉은 영역을 확인해 WASD로 짧게 이동합니다. 기본 꺼짐입니다. 직접 플레이는 진행 기록 → 실시간 판단에서 이용하세요. 별도 녹화 없음. 스킬 오인 가능성이 있어 채팅 전 F9로 중지하세요. 실게임 미검증입니다."
 }
