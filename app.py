@@ -248,6 +248,9 @@ class App:
         self.completed_count=tk.StringVar(value='완료 0판')
         self.count_label=ttk.Label(count_row,textvariable=self.completed_count,foreground=ACCENT,font=('맑은 고딕',15,'bold'))
         self.count_label.pack(side='right')
+        self.dodge=tk.BooleanVar(value=False)
+        self.dodge_button=ttk.Checkbutton(self.footer,text='AI 전투 회피 · 실시간 판단 + 가상 학습 모델 (시험)',variable=self.dodge)
+        self.dodge_button.pack(anchor='w')
         controls=ttk.Frame(self.footer);controls.pack(fill='x',pady=(0,4))
         self.start_button=ttk.Button(controls,text='▶  시작   F8',style='Start.TButton',command=self.start);self.start_button.pack(side='left',fill='x',expand=True)
         self.stop_button=ttk.Button(controls,text='■  중지   F9',style='Stop.TButton',command=self.stop,state='disabled');self.stop_button.pack(side='left',fill='x',expand=True,padx=(10,0))
@@ -540,6 +543,7 @@ class App:
         self.window_box.configure(state='disabled' if running else 'readonly')
         self.mode_box.configure(state='disabled' if running or self.content.get()=='심층' else 'readonly')
         for w in (self.refresh_button,self.resize_button,self.start_button,*self.food_buttons):w.configure(state='disabled' if running else 'normal')
+        self.dodge_button.configure(state='disabled' if running else 'normal')
         self.stop_button.configure(state='normal' if running else 'disabled')
         if self.installing:self.start_button.configure(state='disabled')
 
@@ -572,16 +576,19 @@ class App:
             if not supported_client((w,h)):raise WindowError(f'실제 화면이 {w}×{h}입니다. 먼저 게임 창 자동 맞추기를 누르세요.')
         except WindowError as e:
             self.show_operation_error('매크로 시작',e,locals().get('hwnd'));return
+        auto_dodge=self.dodge.get()
+        if auto_dodge and not messagebox.askokcancel('AI 전투 회피','전투 화면에서 붉은 영역을 피하도록 WASD를 짧게 누릅니다. 스킬 오인 가능성이 있어요. 채팅 전 F9로 중지하세요.',parent=self.root):return
         self.settings=self.collect_settings()
         self.settings_path.write_text(json.dumps(self.settings,ensure_ascii=False,indent=2),encoding='utf-8')
         self.completed_count.set('완료 0판')
         self.running=True;self.stop_event.clear();self.lock_controls(True)
         self.status.set('게임 창을 클릭하세요')
         self.log('시작: '+self.dungeon.get()+' / '+self.difficulty.get()+' / '+self.play_mode.get()+' — 게임 창이 앞에 있을 때만 인식·클릭합니다.')
-        self.worker=threading.Thread(target=self.run,args=(hwnd,dict(self.settings)),daemon=True);self.worker.start()
+        self.worker=threading.Thread(target=self.run,args=(hwnd,dict(self.settings,auto_dodge=auto_dodge)),daemon=True);self.worker.start()
 
     def stop(self):
         self.stop_event.set()
+        if getattr(getattr(self,'lesson',None),'live',False):self.lesson.stop()
         if self.running:
             self.status.set('중지 중…')
 
@@ -593,6 +600,8 @@ class App:
             food_kind=selected_food_kind(config)
             detector=DepthVision(BASE/'assets.json') if depth else RaidVision(BASE/'assets.json',food_kind) if raid else Vision(BASE/'assets.json',food_kind)
             controller=DepthController() if depth else RaidController(config['difficulty']) if raid and not member else Controller(config['dungeon'],config['difficulty'],config['repeat'],party=config.get('play_mode')==PLAY_MODES[1],party_member=member,alone=config.get('play_mode')==PLAY_MODES[3])
+            from judge import BattleGuide,LABEL
+            guide=BattleGuide()
             run_count=RunCount()
             ultimate = UltimateTiming()
             last_screen,streak,food_streak='',0,0
@@ -608,6 +617,7 @@ class App:
                 while not self.stop_event.is_set():
                     now=time.monotonic()
                     if not self.win.active(hwnd):
+                        guide.last=None
                         if pause.hold('inactive',now):
                             detector.stillness.reset();controller.still_since=None
                             self.events.put(('status',('게임 창 활성화 대기','게임 창을 앞에 두면 진행을 이어갑니다.')))
@@ -797,6 +807,15 @@ class App:
                         if motion_mode!=motion_log_state and now-motion_log_at>2:
                             self.events.put(('log','시작 전 정지 판정: '+observation.motion_note))
                             motion_log_state=motion_mode;motion_log_at=now
+                    if config.get('auto_dodge'):
+                        eligible=(streak>=2 and not recovering and not action and not notice_visible
+                                  and observation.screen in ('combat','raid_inside')
+                                  and controller.state in (State.BOSS,State.COMBAT)
+                                  and not controller.clear_clicked and controller.dead_since is None
+                                  and now>=controller.settle_until and time.monotonic()-now<.55)
+                        direction=guide.evaluate(Image.fromarray(cv2.cvtColor(frame,cv2.COLOR_BGR2RGB)) if eligible else None,now,eligible)
+                        if direction>=0 and guide.move(direction,self.win,hwnd,self.stop_event,now):
+                            status=(status[0],'AI 회피 '+LABEL[direction])
                     if status!=last_status:self.events.put(('status',status));last_status=status
                     if action and not self.stop_event.is_set():
                         self.win.click(hwnd,action.point)
