@@ -1,7 +1,7 @@
 {
-  "version": "1.1.84",
-  "title": "AI 전투 회피 · 실시간 판단",
-  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.84",
-  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.84/Nyacro.exe",
-  "notes": "시작 버튼 위 AI 전투 회피를 켜면 가상 환경에서 학습한 모델로 붉은 영역을 확인해 WASD로 짧게 이동합니다. 기본 꺼짐입니다. 직접 플레이는 진행 기록 → 실시간 판단에서 이용하세요. 별도 녹화 없음. 스킬 오인 가능성이 있어 채팅 전 F9로 중지하세요. 실게임 미검증입니다."
+  "version": "1.1.85",
+  "title": "AI 회피 보정 및 환영의 닻 황금 고리 집결 (시험)",
+  "release_url": "https://github.com/cjsrnsz12/pc-/releases/tag/v1.1.85",
+  "download_url": "https://github.com/cjsrnsz12/pc-/releases/download/v1.1.85/Nyacro.exe",
+  "notes": "AI 전투 회피 후 화면 중앙의 붉은 영역에 따라 실행 중 이동 방향 점수를 보정합니다. 환영의 닻에서 회피와 황금 고리 집결을 함께 켜면 고리 방향으로 짧게 이동합니다. 집결 기본 꺼짐, 파티원 모드 제외. 구역 미구분으로 스킬 효과를 오인할 수 있어요. 실게임 미검증이며 전체 기믹 자동 수행은 포함하지 않습니다. 중지는 F9입니다."
 }
