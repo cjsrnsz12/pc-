@@ -109,3 +109,24 @@ def test_pending_error_is_offered_before_update_notes():
         error_ui=SimpleNamespace(offer_pending=lambda:called.append('error')),
         error_store=SimpleNamespace(pending=lambda:{'id':'pending'})))
     assert called==['error']
+
+@pytest.mark.parametrize('enabled,ring',[(True,True),(True,False),(False,True)])
+def test_auto_movement_starts_without_prompt(start_case,monkeypatch,enabled,ring):
+    module,case,calls=start_case
+    case.dodge=Variable(enabled)
+    case.stack=Variable(ring)
+    def unexpected(*args,**kwargs):
+        raise AssertionError('Unexpected AI prompt')
+    monkeypatch.setattr(module.messagebox,'askokcancel',unexpected)
+    module.App.start(case)
+    config=case.worker.kwargs['args'][1]
+    assert config['auto_dodge']==enabled and config['stack']==(enabled and ring)
+    assert 'worker_started' in calls
+
+def test_save_movement(start_case):
+    import json
+    module,case,_=start_case
+    case.dodge=Variable(False)
+    case.stack=Variable(True)
+    module.App.save_movement(case)
+    assert json.loads(case.settings_path.read_text())=={'auto_dodge':False,'stack':True}

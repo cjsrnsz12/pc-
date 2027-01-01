@@ -248,10 +248,10 @@ class App:
         self.completed_count=tk.StringVar(value='완료 0판')
         self.count_label=ttk.Label(count_row,textvariable=self.completed_count,foreground=ACCENT,font=('맑은 고딕',15,'bold'))
         self.count_label.pack(side='right')
-        self.dodge=tk.BooleanVar(value=False)
-        self.dodge_button=ttk.Checkbutton(self.footer,text='AI 전투 회피 · 실시간 판단 + 가상 학습 모델 (시험)',variable=self.dodge)
-        self.stack=tk.BooleanVar(value=False)
-        self.stack_button=ttk.Checkbutton(self.footer,text='환영의 닻 황금 고리 집결 (회피 켜짐 필요 · 시험)',variable=self.stack)
+        self.dodge=tk.BooleanVar(value=self.settings.get('auto_dodge',True))
+        self.dodge_button=ttk.Checkbutton(self.footer,text='AI 자동 이동 · 전투 중 WASD 회피 (채팅 전 F9 정지)',variable=self.dodge,command=self.save_movement)
+        self.stack=tk.BooleanVar(value=self.settings.get('stack',True))
+        self.stack_button=ttk.Checkbutton(self.footer,text='환영의 닻 황금 고리 집결 (회피 켜짐 필요 · 시험)',variable=self.stack,command=self.save_movement)
         self.stack_button.pack(anchor='w')
         self.dodge_button.pack(anchor='w')
         controls=ttk.Frame(self.footer);controls.pack(fill='x',pady=(0,4))
@@ -322,6 +322,13 @@ class App:
         if event.widget.winfo_toplevel() is not self.root:return
         if isinstance(event.widget,(tk.Text,ttk.Combobox)):return
         self.page_canvas.yview_scroll(-int(event.delta/120),'units')
+
+    def save_movement(self):
+        self.settings.update(auto_dodge=self.dodge.get(),stack=self.stack.get())
+        try:
+            self.settings_path.write_text(json.dumps(self.settings,ensure_ascii=False,indent=2),encoding='utf-8')
+        except OSError as error:
+            self.log('AI 이동 설정 저장 실패: '+str(error))
 
     def collect_settings(self):
         self._content_values[self._active_content]=(self.dungeon.get(),self.difficulty.get())
@@ -581,12 +588,12 @@ class App:
         except WindowError as e:
             self.show_operation_error('매크로 시작',e,locals().get('hwnd'));return
         auto_dodge=self.dodge.get() if hasattr(self,"dodge") else False
-        if auto_dodge and not messagebox.askokcancel('AI 전투 회피','전투 화면에서 붉은 영역을 피하도록 WASD를 짧게 누릅니다. 집결 선택 시 환영의 닻에서 황금 고리로 이동합니다. 구역은 자동 구분하지 않아 오인할 수 있습니다. 채팅 전 F9로 중지하세요.',parent=self.root):return
         self.settings=self.collect_settings()
         self.settings_path.write_text(json.dumps(self.settings,ensure_ascii=False,indent=2),encoding='utf-8')
         self.completed_count.set('완료 0판')
         self.running=True;self.stop_event.clear();self.lock_controls(True)
         self.status.set('게임 창을 클릭하세요')
+        if auto_dodge:self.log('AI 자동 이동 대기 · 전투 중 위험 감지 시 이동합니다. 채팅 전 F9 정지')
         self.log('시작: '+self.dungeon.get()+' / '+self.difficulty.get()+' / '+self.play_mode.get()+' — 게임 창이 앞에 있을 때만 인식·클릭합니다.')
         self.worker=threading.Thread(target=self.run,args=(hwnd,dict(self.settings,auto_dodge=auto_dodge,stack=auto_dodge and self.stack.get())),daemon=True);self.worker.start()
 
