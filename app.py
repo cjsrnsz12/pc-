@@ -588,7 +588,7 @@ class App:
         self.running=True;self.stop_event.clear();self.lock_controls(True)
         self.status.set('게임 창을 클릭하세요')
         self.log('시작: '+self.dungeon.get()+' / '+self.difficulty.get()+' / '+self.play_mode.get()+' — 게임 창이 앞에 있을 때만 인식·클릭합니다.')
-        self.worker=threading.Thread(target=self.run,args=(hwnd,dict(self.settings,auto_dodge=auto_dodge,stack=self.stack.get())),daemon=True);self.worker.start()
+        self.worker=threading.Thread(target=self.run,args=(hwnd,dict(self.settings,auto_dodge=auto_dodge,stack=auto_dodge and self.stack.get())),daemon=True);self.worker.start()
 
     def stop(self):
         self.stop_event.set()
